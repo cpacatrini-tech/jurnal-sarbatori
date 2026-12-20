@@ -1,0 +1,54 @@
+# La fiecare push pe main: verifică codul, generează config.php din secrete și urcă public/ prin FTPS.
+name: Deploy pe serverul Cult
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    # Rulează doar după ce variabilele sunt setate în GitHub (Settings → Secrets and variables → Actions → Variables).
+    if: ${{ vars.SERVER_DIR != '' && vars.TABLE_PREFIX != '' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Pregătește PHP 8.1 (aceeași versiune ca pe server)
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.1'
+
+      - name: Verifică sintaxa PHP
+        run: find public scripts -name '*.php' -print0 | xargs -0 -n1 php -l
+
+      - name: Verifică app.config.json
+        run: php -r 'json_decode(file_get_contents("public/app.config.json"), true, 64, JSON_THROW_ON_ERROR); echo "app.config.json valid\n";'
+
+      - name: Generează config.php din secrete
+        env:
+          DB_HOST: ${{ secrets.DB_HOST }}
+          DB_NAME: ${{ secrets.DB_NAME }}
+          DB_USER: ${{ secrets.DB_USER }}
+          DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
+          TABLE_PREFIX: ${{ vars.TABLE_PREFIX }}
+          APP_SECRET: ${{ secrets.APP_SECRET }}
+          ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
+          MAIL_FROM: ${{ vars.MAIL_FROM }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          AI_MODEL: ${{ vars.AI_MODEL }}
+        run: php scripts/make-config.php
+
+      - name: Urcă pe server (FTPS)
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          protocol: ftps
+          local-dir: ./public/
+          server-dir: ${{ vars.SERVER_DIR }}

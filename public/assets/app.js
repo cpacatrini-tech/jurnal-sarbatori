@@ -1,0 +1,604 @@
+// Interfața aplicației: formularele se construiesc din app.config.json.
+// Fără framework și fără pas de build: se urcă pe server așa cum e.
+'use strict';
+
+const API = 'api/index.php?r=';
+const S = {
+  cfg: null,
+  token: storeGet('token'),
+  me: null,
+  entries: storeGet('entries') || [],
+};
+const root = document.getElementById('app');
+
+// ---------- utilitare ----------
+
+function storeGet(k) { try { return JSON.parse(localStorage.getItem('as_' + k)); } catch (e) { return null; } }
+function storeSet(k, v) { try { localStorage.setItem('as_' + k, JSON.stringify(v)); } catch (e) { toast('Memoria telefonului e plină. Conectează-te la internet ca să trimiți înregistrările.'); } }
+function storeDel(k) { try { localStorage.removeItem('as_' + k); } catch (e) { /* nimic */ } }
+
+/** Creează un element. Textul intră mereu ca text, niciodată ca HTML. */
+function el(tag, attrs, ...kids) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v === null || v === undefined || v === false) continue;
+    if (k === 'class') n.className = v;
+    else if (k === 'text') n.textContent = v;
+    else if (k.startsWith('on')) n.addEventListener(k.slice(2), v);
+    else if (k === 'value') n.value = v;
+    else if (k === 'checked') n.checked = !!v;
+    else n.setAttribute(k, v === true ? '' : v);
+  }
+  for (const kid of kids.flat()) {
+    if (kid === null || kid === undefined || kid === false) continue;
+    n.append(kid instanceof Node ? kid : document.createTextNode(String(kid)));
+  }
+  return n;
+}
+
+function screen(...kids) {
+  root.replaceChildren(...kids.flat().filter((k) => k !== null && k !== undefined && k !== false));
+  window.scrollTo(0, 0);
+}
+
+let toastTimer = null;
+function toast(msg) {
+  let t = document.getElementById('toast');
+  if (!t) { t = el('div', { id: 'toast', role: 'status' }); document.body.append(t); }
+  t.textContent = msg;
+  t.classList.add('vizibil');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('vizibil'), 3500);
+}
+
+function uuid() {
+  if (crypto.randomUUID) return crypto.randomUUID();
+  const b = crypto.getRandomValues(new Uint8Array(16));
+  b[6] = (b[6] & 0x0f) | 0x40; b[8] = (b[8] & 0x3f) | 0x80;
+  const h = [...b].map((x) => x.toString(16).padStart(2, '0')).join('');
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
+}
+
+function fmtDate(iso) {
+  const d = new Date(iso);
+  return isNaN(d) ? '' : d.toLocaleString('ro-RO', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+}
+
+function localInputValue(date, withTime) {
+  const p = (x) => String(x).padStart(2, '0');
+  const s = `${date.getFullYear()}-${p(date.getMonth() + 1)}-${p(date.getDate())}`;
+  return withTime ? `${s}T${p(date.getHours())}:${p(date.getMinutes())}` : s;
+}
+
+class ApiError extends Error {
+  constructor(status, data) { super(data.error || 'Eroare'); this.status = status; this.data = data; }
+}
+
+async function api(route, opts = {}) {
+  const headers = {};
+  if (S.token) headers['X-Session-Token'] = S.token;
+  let body;
+  if (opts.form) body = opts.form;
+  else if (opts.body !== undefined) { headers['Content-Type'] = 'application/json'; body = JSON.stringify(opts.body); }
+  const res = await fetch(API + route, { method: opts.method || (body ? 'POST' : 'GET'), headers, body });
+  if (opts.raw) {
+    if (!res.ok) throw new ApiError(res.status, {});
+    return res;
+  }
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    if (res.status === 401 && route !== 'auth/code' && !route.startsWith('auth/email')) { logoutLocal(); }
+    throw new ApiError(res.status, data);
+  }
+  return data;
+}
+
+function logoutLocal() {
+  S.token = null; S.me = null; S.entries = [];
+  storeDel('token'); storeDel('entries');
+}
+
+// ---------- coadă pentru lucru fără internet ----------
+
+function queue() { return storeGet('queue') || []; }
+function setQueue(q) { storeSet('queue', q); }
+
+let syncing = false;
+async function sync() {
+  if (syncing || !S.token || !navigator.onLine) return;
+  syncing = true;
+  try {
+    let q = queue();
+    while (q.length) {
+      const item = q[0];
+      try {
+        for (const [field, list] of Object.entries(item.photos || {})) {
+          const ids = item.data[field] || [];
+          while (list.length) {
+            const blob = dataUrlToBlob(list[0]);
+            const form = new FormData();
+            form.append('photo', blob, 'foto.jpg');
+            const r = await api('upload', { method: 'POST', form });
+            ids.push(r.id);
+            list.shift();
+            item.data[field] = ids;
+            setQueue([item, ...q.slice(1)]);
+          }
+        }
+        await api('entries', { body: { client_uuid: item.client_uuid, type: item.type, data: item.data, created_at: item.created_at } });
+        q = queue().slice(1);
+        setQueue(q);
+      } catch (e) {
+        if (e instanceof ApiError && e.status >= 400 && e.status < 500 && ![401, 403, 408, 429].includes(e.status)) {
+          const failed = storeGet('failed') || [];
+          failed.push({ item, error: e.message, fields: e.data.fields || null });
+          storeSet('failed', failed);
+          q = queue().slice(1);
+          setQueue(q);
+          toast('O înregistrare nu a putut fi trimisă: ' + e.message);
+          continue;
+        }
+        break; // rețea sau server: reîncercăm mai târziu
+      }
+    }
+  } finally {
+    syncing = false;
+  }
+}
+
+window.addEventListener('online', () => sync().then(() => S.view === 'home' && showHome()));
+
+// ---------- fotografii ----------
+
+// Fără fetch(dataURL): politica de securitate (CSP) permite fetch doar către propriul server.
+function dataUrlToBlob(dataUrl) {
+  const [head, b64] = dataUrl.split(',');
+  const mime = (head.match(/data:([^;]+)/) || [])[1] || 'image/jpeg';
+  const bin = atob(b64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new Blob([bytes], { type: mime });
+}
+
+/** Micșorează poza în telefon. Recodarea elimină și datele EXIF (inclusiv locația GPS). */
+async function resizeImage(file, max = 1600, quality = 0.8) {
+  let img;
+  if (window.createImageBitmap) {
+    img = await createImageBitmap(file);
+  } else {
+    img = await new Promise((ok, ko) => {
+      const i = new Image();
+      i.onload = () => ok(i); i.onerror = ko;
+      i.src = URL.createObjectURL(file);
+    });
+  }
+  const scale = Math.min(1, max / Math.max(img.width, img.height));
+  const c = document.createElement('canvas');
+  c.width = Math.round(img.width * scale);
+  c.height = Math.round(img.height * scale);
+  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  return c.toDataURL('image/jpeg', quality);
+}
+
+// ---------- ecrane ----------
+
+function header(title, back) {
+  return el('header', { class: 'bara-sus' },
+    back ? el('button', { class: 'inapoi', 'aria-label': 'Înapoi', onclick: back, text: '‹' }) : null,
+    el('h1', { text: title }));
+}
+
+function showLogin() {
+  S.view = 'login';
+  const mode = (S.cfg.auth && S.cfg.auth.mode) || 'code';
+  const err = el('p', { class: 'eroare', role: 'alert' });
+  const parts = [header(S.cfg.app.name)];
+  if (S.cfg.app.intro) parts.push(el('p', { class: 'intro', text: S.cfg.app.intro }));
+
+  if (mode === 'code' || mode === 'both') {
+    const input = el('input', { id: 'cod', autocomplete: 'one-time-code', autocapitalize: 'characters', placeholder: 'XXXX-XXXX-XXXX', required: true });
+    parts.push(el('form', {
+      class: 'card', onsubmit: async (ev) => {
+        ev.preventDefault(); err.textContent = '';
+        try {
+          const r = await api('auth/code', { body: { code: input.value } });
+          S.token = r.token; storeSet('token', r.token); start();
+        } catch (e) { err.textContent = e.message; }
+      },
+    }, el('label', { for: 'cod', text: 'Codul tău de participant' }), input, el('button', { text: 'Intră' })));
+  }
+  if (mode === 'email' || mode === 'both') {
+    const email = el('input', { id: 'email', type: 'email', autocomplete: 'email', required: true });
+    const code = el('input', { id: 'codemail', inputmode: 'numeric', autocomplete: 'one-time-code', maxlength: '6' });
+    const step2 = el('div', { hidden: true }, el('label', { for: 'codemail', text: 'Codul primit pe email' }), code);
+    const btn = el('button', { text: 'Trimite-mi un cod' });
+    parts.push(el('form', {
+      class: 'card', onsubmit: async (ev) => {
+        ev.preventDefault(); err.textContent = '';
+        try {
+          if (step2.hidden) {
+            await api('auth/email/request', { body: { email: email.value } });
+            step2.hidden = false; btn.textContent = 'Intră'; code.focus();
+            toast('Ți-am trimis un cod pe email.');
+          } else {
+            const r = await api('auth/email/verify', { body: { email: email.value, code: code.value } });
+            S.token = r.token; storeSet('token', r.token); start();
+          }
+        } catch (e) { err.textContent = e.message; }
+      },
+    }, el('label', { for: 'email', text: 'Adresa ta de email' }), email, step2, btn));
+  }
+  parts.push(err);
+  screen(...parts);
+}
+
+function paragraphs(text) {
+  return String(text || '').split(/\n\s*\n/).map((p) => el('p', { text: p.trim() }));
+}
+
+function showConsent() {
+  S.view = 'consent';
+  const c = S.cfg.consent;
+  const box = el('input', { type: 'checkbox', id: 'acord' });
+  const err = el('p', { class: 'eroare', role: 'alert' });
+  screen(
+    header(c.title || 'Acordul tău'),
+    el('div', { class: 'card text-acord' }, paragraphs(c.text)),
+    el('form', {
+      class: 'card', onsubmit: async (ev) => {
+        ev.preventDefault();
+        if (!box.checked) { err.textContent = 'Bifează acordul ca să continui.'; return; }
+        try { await api('consent', { body: { version: c.version, accept: true } }); start(); } catch (e) { err.textContent = e.message; }
+      },
+    },
+    el('label', { class: 'bifa' }, box, c.checkbox_label || 'Am citit și sunt de acord să particip.'),
+    el('button', { text: 'Continui' }), err),
+    el('button', { class: 'link', text: 'Nu sunt de acord, ies', onclick: logout }),
+  );
+}
+
+function entryTypeById(id) { return S.cfg.entry_types.find((t) => t.id === id); }
+
+function summary(entry) {
+  const type = entryTypeById(entry.type);
+  if (!type) return '';
+  for (const f of type.fields) {
+    const v = entry.data[f.id];
+    if (v === undefined || v === null || v === '') continue;
+    if (f.type === 'text' || f.type === 'longtext') return String(v).slice(0, 80);
+    if (f.type === 'choice') { const o = (f.options || []).find((x) => x.value === v); if (o) return o.label; }
+  }
+  return '';
+}
+
+function studyPeriod() {
+  const p = S.cfg.app && S.cfg.app.period;
+  if (!p || !p.start || !p.end) return null;
+  const d = (s) => { const [y, m, z] = s.split('-').map(Number); return new Date(y, m - 1, z); };
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const start = d(p.start), end = d(p.end);
+  return { day: Math.round((today - start) / 864e5) + 1, total: Math.round((end - start) / 864e5) + 1, start, end };
+}
+
+function periodCard(items) {
+  const p = studyPeriod();
+  const counts = S.cfg.entry_types.map((t) => [t, items.filter((e) => e.type === t.id).length]).filter(([, n]) => n);
+  // count_label: ["masă", "mese"] dă „1 masă, 3 mese”; fără el, „3 × Eticheta”.
+  const say = (t, n) => (Array.isArray(t.count_label) ? `${n} ${n === 1 ? t.count_label[0] : t.count_label[1]}` : `${n} × ${t.label.toLowerCase()}`);
+  const tally = counts.length ? 'Ai notat până acum: ' + counts.map(([t, n]) => say(t, n)).join(', ') : 'Încă nu ai notat nimic.';
+  if (!p) return el('p', { class: 'intro', text: tally });
+  const fmt = (x) => x.toLocaleDateString('ro-RO', { day: 'numeric', month: 'long' });
+  let title, pct;
+  if (p.day < 1) { title = `Jurnalul începe pe ${fmt(p.start)}.`; pct = 0; }
+  else if (p.day > p.total) { title = 'Perioada jurnalului s-a încheiat. Mulțumim!'; pct = 100; }
+  else { title = `Ziua ${p.day} din ${p.total}`; pct = Math.round(p.day / p.total * 100); }
+  return el('div', { class: 'perioada' },
+    el('strong', { text: title }),
+    el('div', { class: 'bara-progres', role: 'progressbar', 'aria-valuenow': String(pct), 'aria-valuemin': '0', 'aria-valuemax': '100' }, el('i', { 'data-w': String(pct) })),
+    el('small', { text: `${fmt(p.start)} – ${fmt(p.end)} · ${tally}` }));
+}
+
+async function showHome() {
+  S.view = 'home';
+  const pending = queue();
+  const list = el('ul', { class: 'lista' });
+  const render = () => {
+    const items = [
+      ...pending.map((p) => ({ ...p, pending: true })),
+      ...S.entries,
+    ].slice(0, 30);
+    list.replaceChildren(...(items.length ? items.map((e) => {
+      const type = entryTypeById(e.type);
+      return el('li', {},
+        el('span', { class: 'tip', text: (type && (type.icon ? type.icon + ' ' : '') + type.label) || e.type }),
+        el('span', { class: 'cand', text: fmtDate(e.created_at) + (e.pending ? ' · netrimis' : '') }),
+        el('span', { class: 'rezumat', text: summary(e) }));
+    }) : [el('li', { class: 'gol', text: 'Încă nu ai nicio înregistrare.' })]));
+  };
+  render();
+  const buttons = S.cfg.entry_types.map((t) => el('button', { class: 'tip-nou', onclick: () => showForm(t) },
+    t.icon ? el('span', { class: 'icon', text: t.icon }) : null,
+    el('span', {}, el('strong', { text: t.label }), t.description ? el('small', { text: t.description }) : null)));
+  const card = el('div');
+  const drawCard = () => {
+    card.replaceChildren(periodCard([...queue(), ...S.entries]));
+    // Lățimea barei se pune din script: politica de securitate nu permite style="..." în HTML.
+    card.querySelectorAll('[data-w]').forEach((i) => { i.style.width = i.dataset.w + '%'; });
+  };
+  drawCard();
+  screen(
+    header(S.cfg.app.name),
+    card,
+    el('section', { class: 'noi' }, el('h2', { text: S.cfg.app.add_label || 'Adaugă' }), buttons),
+    pending.length ? el('p', { class: 'atentie', text: `${pending.length} înregistrări așteaptă internetul ca să fie trimise.` }) : null,
+    el('section', {}, el('h2', { text: 'Ultimele înregistrări' }), list),
+    el('nav', { class: 'jos' },
+      S.cfg.ai && S.cfg.ai.enabled ? el('button', { class: 'secundar', text: S.cfg.ai.label, onclick: showAsk }) : null,
+      el('button', { class: 'secundar', text: 'Datele mele', onclick: showMine })),
+  );
+  if (navigator.onLine) {
+    try {
+      await sync();
+      const r = await api('entries');
+      S.entries = r.entries; storeSet('entries', r.entries);
+      if (S.view === 'home') { pending.length = 0; pending.push(...queue()); render(); drawCard(); }
+    } catch (e) { handleError(e); }
+  }
+}
+
+// Dictare: browserul transformă vorbirea în text. Pe server ajunge doar textul, nu sunetul.
+// O frază pe apăsare (continuous=false): pe Android, modul continuu dublează cuvintele.
+const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+function dictation(target) {
+  if (!SpeechRec) return el('p', { class: 'ajutor', text: 'Poți dicta și cu microfonul de pe tastatura telefonului.' });
+  let rec = null;
+  const btn = el('button', { type: 'button', class: 'dicteaza', text: '🎤 Dictează' });
+  const stop = () => { rec = null; btn.textContent = '🎤 Dictează'; btn.classList.remove('activ'); };
+  btn.addEventListener('click', () => {
+    if (rec) { rec.stop(); return; }
+    rec = new SpeechRec();
+    rec.lang = 'ro-RO'; rec.continuous = false; rec.interimResults = true;
+    const base = target.value ? target.value.replace(/\s+$/, '') + ' ' : '';
+    const max = Number(target.getAttribute('maxlength')) || 5000;
+    rec.onresult = (e) => {
+      const said = [...e.results].map((r) => r[0].transcript).join(' ');
+      target.value = (base + said).slice(0, max);
+      target.dispatchEvent(new Event('input', { bubbles: true }));
+    };
+    rec.onerror = (e) => toast(e.error === 'not-allowed' ? 'Permite accesul la microfon ca să poți dicta.' : 'Dictarea s-a oprit. Apasă din nou ca să continui.');
+    rec.onend = stop;
+    try { rec.start(); btn.textContent = '■ Oprește'; btn.classList.add('activ'); } catch (err) { stop(); }
+  });
+  return el('div', { class: 'dictare' }, btn, el('small', { text: 'Se păstrează doar textul, pe care îl poți corecta.' }));
+}
+
+function fieldInput(f) {
+  const id = 'f_' + f.id;
+  const wrap = el('div', { class: 'camp', 'data-field': f.id });
+  const label = el('label', { for: id, class: 'eticheta', text: f.label + (f.required ? ' *' : '') });
+  const help = f.help ? el('p', { class: 'ajutor', text: f.help }) : null;
+  let get;
+
+  switch (f.type) {
+    case 'text': {
+      const i = el('input', { id, maxlength: String(f.max_length || 500), placeholder: f.placeholder || '' });
+      wrap.append(label, help || '', i, f.voice ? dictation(i) : ''); get = () => i.value.trim(); break;
+    }
+    case 'longtext': {
+      const i = el('textarea', { id, rows: '4', maxlength: String(f.max_length || 5000), placeholder: f.placeholder || '' });
+      wrap.append(label, help || '', i, f.voice ? dictation(i) : ''); get = () => i.value.trim(); break;
+    }
+    case 'number': {
+      const i = el('input', { id, type: 'number', inputmode: 'decimal', min: f.min, max: f.max, step: f.step || 'any' });
+      wrap.append(label, help || '', i); get = () => (i.value === '' ? null : Number(i.value)); break;
+    }
+    case 'date':
+    case 'datetime': {
+      const withTime = f.type === 'datetime';
+      const i = el('input', { id, type: withTime ? 'datetime-local' : 'date', value: f.default_now === false ? '' : localInputValue(new Date(), withTime) });
+      wrap.append(label, help || '', i);
+      get = () => (i.value ? (withTime ? new Date(i.value).toISOString() : i.value) : null); break;
+    }
+    case 'scale': {
+      const min = f.min || 1; const max = f.max || 5;
+      const fs = el('fieldset', { class: 'scala' }, el('legend', { class: 'eticheta', text: f.label + (f.required ? ' *' : '') }));
+      if (help) fs.append(help);
+      const row = el('div', { class: 'puncte' });
+      for (let v = min; v <= max; v++) {
+        row.append(el('label', {}, el('input', { type: 'radio', name: id, value: String(v) }), el('span', { text: String(v) })));
+      }
+      const labels = f.scale_labels || {};
+      fs.append(row, el('div', { class: 'capete' }, el('small', { text: labels[min] || '' }), el('small', { text: labels[max] || '' })));
+      wrap.append(fs);
+      get = () => { const c = wrap.querySelector('input:checked'); return c ? Number(c.value) : null; };
+      break;
+    }
+    case 'choice':
+    case 'multi':
+    case 'boolean': {
+      const opts = f.type === 'boolean' ? [{ value: true, label: 'Da' }, { value: false, label: 'Nu' }] : f.options;
+      const fs = el('fieldset', { class: 'optiuni' }, el('legend', { class: 'eticheta', text: f.label + (f.required ? ' *' : '') }));
+      if (help) fs.append(help);
+      opts.forEach((o, i) => fs.append(el('label', { class: 'optiune' },
+        el('input', { type: f.type === 'multi' ? 'checkbox' : 'radio', name: id, 'data-i': String(i) }), el('span', { text: o.label }))));
+      wrap.append(fs);
+      get = () => {
+        const sel = [...wrap.querySelectorAll('input:checked')].map((x) => opts[Number(x.dataset.i)].value);
+        return f.type === 'multi' ? sel : (sel.length ? sel[0] : null);
+      };
+      break;
+    }
+    case 'photo': {
+      const shots = [];
+      const prev = el('div', { class: 'previzualizare' });
+      const i = el('input', { id, type: 'file', accept: 'image/*', capture: f.capture === false ? null : 'environment', class: 'ascuns' });
+      const btn = el('label', { for: id, class: 'buton secundar', text: '📷 ' + (f.button || 'Fă o fotografie') });
+      const redraw = () => prev.replaceChildren(...shots.map((src, k) => el('div', { class: 'foto' },
+        el('img', { src, alt: '' }),
+        el('button', { type: 'button', 'aria-label': 'Șterge fotografia', text: '×', onclick: () => { shots.splice(k, 1); redraw(); } }))));
+      i.addEventListener('change', async () => {
+        const max = f.max_photos || 3;
+        for (const file of i.files) {
+          if (shots.length >= max) { toast(`Cel mult ${max} fotografii.`); break; }
+          try { shots.push(await resizeImage(file)); } catch (e) { toast('Fotografia nu a putut fi citită.'); }
+        }
+        i.value = ''; redraw();
+      });
+      wrap.append(el('span', { class: 'eticheta', text: f.label + (f.required ? ' *' : '') }), help || '', btn, i, prev);
+      get = () => shots.slice();
+      break;
+    }
+    default:
+      wrap.append(el('p', { class: 'eroare', text: 'Tip de câmp necunoscut: ' + f.type }));
+      get = () => null;
+  }
+  const clear = () => wrap.classList.remove('lipsa');
+  wrap.addEventListener('input', clear);
+  wrap.addEventListener('change', clear);
+  return { f, wrap, get };
+}
+
+function showForm(type) {
+  S.view = 'form';
+  const fields = type.fields.filter((f) => !f.hidden).map(fieldInput);
+  // show_if: un câmp apare doar când alt câmp are una dintre valorile date.
+  const byId = Object.fromEntries(fields.map((x) => [x.f.id, x]));
+  const visible = (x) => {
+    const c = x.f.show_if; if (!c) return true;
+    const src = byId[c.field]; if (!src || !visible(src)) return false;
+    const v = src.get(); const vals = Array.isArray(v) ? v : [v];
+    return vals.some((y) => (c.in || []).includes(y));
+  };
+  const refresh = () => fields.forEach((x) => { x.wrap.hidden = !visible(x); });
+  const err = el('p', { class: 'eroare', role: 'alert' });
+  const save = el('button', { text: type.save_label || 'Salvează' });
+  screen(
+    header(type.label, showHome),
+    type.intro ? el('p', { class: 'intro', text: type.intro }) : null,
+    el('form', {
+      class: 'formular', novalidate: true, onsubmit: async (ev) => {
+        ev.preventDefault();
+        err.textContent = '';
+        root.querySelectorAll('.camp.lipsa').forEach((n) => n.classList.remove('lipsa'));
+        const data = {}; const photos = {}; const missing = [];
+        for (const x of fields) {
+          const { f, wrap, get } = x;
+          if (!visible(x)) continue;
+          const v = get();
+          const empty = v === null || v === '' || (Array.isArray(v) && v.length === 0);
+          if (empty && f.required) { missing.push(f.label); wrap.classList.add('lipsa'); }
+          if (empty) continue;
+          if (f.type === 'photo') { photos[f.id] = v; data[f.id] = []; } else data[f.id] = v;
+        }
+        if (missing.length) { err.textContent = 'Mai ai de completat: ' + missing.join(', '); return; }
+        save.disabled = true;
+        setQueue([...queue(), { client_uuid: uuid(), type: type.id, data, photos, created_at: new Date().toISOString() }]);
+        await sync();
+        toast(queue().length ? 'Salvat pe telefon. Se trimite când ai internet.' : (type.thanks || 'Mulțumesc! Am salvat.'));
+        showHome();
+      },
+    }, fields.map((x) => x.wrap), err, save),
+  );
+  const form = root.querySelector('form.formular');
+  form.addEventListener('change', refresh);
+  form.addEventListener('input', refresh);
+  refresh();
+}
+
+function showMine() {
+  S.view = 'mine';
+  const confirm = el('input', { placeholder: 'scrie STERGE', autocapitalize: 'characters' });
+  screen(
+    header('Datele mele', showHome),
+    el('div', { class: 'card' },
+      el('p', {}, 'Participi ca ', el('strong', { text: S.me ? S.me.pseudonym : '' }), S.me && S.me.email ? ` (${S.me.email})` : ''),
+      el('button', {
+        class: 'secundar', text: 'Descarcă tot ce am trimis', onclick: async () => {
+          try {
+            const res = await api('me/export', { raw: true });
+            const url = URL.createObjectURL(await res.blob());
+            el('a', { href: url, download: 'datele-mele.json' }).click();
+            setTimeout(() => URL.revokeObjectURL(url), 5000);
+          } catch (e) { handleError(e); }
+        },
+      })),
+    el('div', { class: 'card' },
+      el('h2', { text: 'Retrag acordul' }),
+      el('p', { text: 'Nu mai trimiți date de acum înainte, iar ce ai trimis nu mai intră în analiză.' }),
+      el('button', {
+        class: 'secundar', text: 'Retrag acordul', onclick: async () => {
+          try { await api('consent/withdraw', { method: 'POST', body: {} }); toast('Acordul a fost retras.'); start(); } catch (e) { handleError(e); }
+        },
+      })),
+    el('div', { class: 'card' },
+      el('h2', { text: 'Șterg toate datele' }),
+      el('p', { text: 'Se șterg definitiv toate înregistrările și fotografiile tale. Operația nu poate fi anulată.' }),
+      confirm,
+      el('button', {
+        class: 'pericol', text: 'Șterge definitiv', onclick: async () => {
+          if (confirm.value.trim().toUpperCase() !== 'STERGE') { toast('Scrie STERGE ca să confirmi.'); return; }
+          try { await api('me/delete', { body: { confirm: 'STERGE' } }); setQueue([]); logoutLocal(); toast('Datele tale au fost șterse.'); start(); } catch (e) { handleError(e); }
+        },
+      })),
+    el('button', { class: 'link', text: 'Ieșire din aplicație', onclick: logout }),
+  );
+}
+
+function showAsk() {
+  S.view = 'ask';
+  const q = el('textarea', { rows: '4', maxlength: '2000', placeholder: S.cfg.ai.placeholder || 'Scrie întrebarea ta' });
+  const out = el('div', { class: 'raspuns', 'aria-live': 'polite' });
+  const btn = el('button', { text: 'Întreabă' });
+  screen(
+    header(S.cfg.ai.label, showHome),
+    el('form', {
+      class: 'card', onsubmit: async (ev) => {
+        ev.preventDefault();
+        if (!q.value.trim()) return;
+        btn.disabled = true; out.textContent = 'Mă gândesc…';
+        try { out.textContent = (await api('ai', { body: { text: q.value } })).answer; } catch (e) { out.textContent = e.message; }
+        btn.disabled = false;
+      },
+    }, q, btn),
+    out,
+  );
+}
+
+async function logout() {
+  try { if (S.token) await api('auth/logout', { method: 'POST', body: {} }); } catch (e) { /* oricum ieșim */ }
+  logoutLocal(); start();
+}
+
+function handleError(e) {
+  if (e instanceof ApiError && e.status === 401) { start(); return; }
+  if (e instanceof ApiError && e.data && e.data.need_consent) { showConsent(); return; }
+  toast(e.message || 'Ceva nu a mers. Încearcă din nou.');
+}
+
+// ---------- pornire ----------
+
+async function start() {
+  try {
+    S.cfg = await api('config');
+    storeSet('cfg', S.cfg);
+  } catch (e) {
+    S.cfg = storeGet('cfg');
+    if (!S.cfg) { screen(el('p', { class: 'eroare', text: 'Aplicația are nevoie de internet la prima deschidere.' })); return; }
+  }
+  document.title = S.cfg.app.name;
+  if (!S.token) { showLogin(); return; }
+  if (!navigator.onLine) { showHome(); return; }
+  try {
+    S.me = await api('me');
+    if (!S.me.consent.current) { showConsent(); return; }
+    showHome();
+  } catch (e) {
+    if (e instanceof ApiError && e.status === 401) { showLogin(); return; }
+    showHome();
+  }
+}
+
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch(() => { /* fără offline, aplicația merge oricum */ });
+}
+start();

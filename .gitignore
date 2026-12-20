@@ -1,0 +1,4 @@
+public/config.php
+public/storage/*
+!public/storage/.htaccess
+.DS_Store
