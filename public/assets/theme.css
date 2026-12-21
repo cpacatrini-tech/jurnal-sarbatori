@@ -120,6 +120,11 @@ button.dicteaza.activ { animation: puls 1s infinite; }
 .push-card button.activeaza:active { transform: translateY(3px); box-shadow: 0 1px 0 #153f30; }
 .push-card strong { color: var(--principal); }
 
+/* Instalarea pe telefon */
+.install-card { border: 2px solid var(--principal); border-radius: 20px; background: #eef6f1; }
+.install-card strong { color: var(--principal); }
+.install-card button.activeaza { background: var(--principal); border: 2px solid var(--auriu); box-shadow: 0 4px 0 #153f30; }
+
 /* Lista de înregistrări */
 .lista li { border-radius: 16px; border-width: 2px; }
 .lista .tip { color: var(--principal); }

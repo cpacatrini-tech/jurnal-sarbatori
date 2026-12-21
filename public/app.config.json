@@ -17,9 +17,9 @@
     "time": "20:00",
     "title": "Mesele de sărbători",
     "text": "Un minut pentru jurnalul de azi: o masă, pregătirile sau seara, pe scurt.",
-    "button": "Pune în calendar un memento zilnic, la ora 20",
     "push": true,
-    "contact": "cpacatrini@gmail.com"
+    "contact": "cpacatrini@gmail.com",
+    "calendar": false
   },
   "consent": {
     "version": "2",

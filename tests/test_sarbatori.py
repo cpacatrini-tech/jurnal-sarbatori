@@ -50,7 +50,7 @@ async def main():
         await pg.wait_for_timeout(400)
         etichete = await pg.eval_on_selector_all('.tip-nou strong', 'e=>e.map(x=>x.textContent)')
         check('ordinea: Pregătiri, Descrie o masă, Am văzut online, Seara', etichete == ['Pregătiri', 'Descrie o masă', 'Am văzut online', 'Seara, pe scurt'], str(etichete))
-        check('memento și profil pe ecranul principal', await pg.locator('.memento').count() == 1 and await pg.locator('.profil-card').count() == 1)
+        check('profil și memento pe ecranul principal, fără calendar', await pg.locator('.memento').count() == 0 and await pg.locator('.profil-card').count() == 1 and await pg.locator('.push-card').count() == 1)
         await pg.screenshot(path='/tmp/t_acasa.png', full_page=True)
 
         # Masa: ocazia propusă după dată, alcool condiționat, opțiuni exclusive

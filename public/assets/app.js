@@ -305,6 +305,49 @@ function periodCard(items) {
     el('small', { text: `${fmt(p.start)} – ${fmt(p.end)} · ${tally}` }));
 }
 
+// ---------- aplicația pe ecranul telefonului ----------
+// Android/Chrome oferă evenimentul beforeinstallprompt; pe iPhone se adaugă manual, din Safari.
+let installPrompt = null;
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  installPrompt = e;
+  if (S.view === 'home') showHome();
+});
+window.addEventListener('appinstalled', () => { installPrompt = null; storeSet('instalat', true); if (S.view === 'home') showHome(); });
+
+function isStandalone() {
+  return window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+}
+
+function installCard() {
+  if (isStandalone() || storeGet('instalat') || storeGet('fara_instalare')) return null;
+  const ios = /iPad|iPhone|iPod/.test(navigator.userAgent);
+  const later = el('button', { class: 'link', text: 'Nu acum', onclick: () => { storeSet('fara_instalare', true); showHome(); } });
+  if (installPrompt) {
+    return el('div', { class: 'install-card' },
+      el('button', { class: 'activeaza', text: '📲 Pune aplicația pe ecranul telefonului', onclick: async () => {
+        installPrompt.prompt();
+        const r = await installPrompt.userChoice.catch(() => null);
+        installPrompt = null;
+        if (r && r.outcome === 'accepted') storeSet('instalat', true);
+        showHome();
+      } }),
+      el('small', { text: 'O găsești apoi ca pe orice aplicație, cu iconița ei.' }), later);
+  }
+  if (ios) {
+    return el('div', { class: 'install-card' },
+      el('strong', { text: '📲 Pune aplicația pe ecranul telefonului' }),
+      el('ol', {},
+        el('li', { text: 'În Safari, apasă butonul Partajează (pătratul cu săgeata în sus, jos pe ecran).' }),
+        el('li', { text: 'Alege „Adaugă pe ecranul principal”, apoi „Adaugă”.' }),
+        el('li', { text: 'Deschide de acum jurnalul de pe iconița nouă.' })),
+      later);
+  }
+  return el('div', { class: 'install-card' },
+    el('strong', { text: '📲 Pune aplicația pe ecranul telefonului' }),
+    el('small', { text: 'Din meniul browserului (⋮ sau ⋯), alege „Adaugă pe ecranul de pornire” sau „Instalează aplicația”.' }), later);
+}
+
 // ---------- notificări push ----------
 // iPhone: merge doar cu aplicația adăugată pe ecranul principal (iOS 16.4+).
 function pushState() {
@@ -461,12 +504,13 @@ async function showHome() {
   screen(
     header(S.cfg.app.name),
     card,
+    installCard(),
     el('section', { class: 'noi' }, el('h2', { text: S.cfg.app.add_label || 'Adaugă' }), buttons),
     S.cfg.profile ? el('button', { class: 'profil-card', onclick: showProfile },
       el('strong', { text: S.cfg.profile.title || 'Profilul tău' }),
       el('small', { text: profileTeaser() })) : null,
     S.cfg.reminder && S.cfg.reminder.push ? pushCard() : null,
-    S.cfg.reminder ? el('a', { class: 'buton secundar memento', href: API + 'reminder.ics' }, '📅 ' + (S.cfg.reminder.button || 'Pune un memento zilnic în calendar')) : null,
+    S.cfg.reminder && S.cfg.reminder.calendar !== false ? el('a', { class: 'buton secundar memento', href: API + 'reminder.ics' }, '📅 ' + (S.cfg.reminder.button || 'Pune un memento zilnic în calendar')) : null,
     pending.length ? el('p', { class: 'atentie', text: `${pending.length} înregistrări așteaptă internetul ca să fie trimise.` }) : null,
     el('section', {}, el('h2', { text: 'Ultimele înregistrări' }), list),
     el('nav', { class: 'jos' },

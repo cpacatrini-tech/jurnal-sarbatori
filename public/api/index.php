@@ -29,6 +29,7 @@ try {
                     'title' => $def['reminder']['title'] ?? ($def['app']['name'] ?? ''),
                     'text' => $def['reminder']['text'] ?? '',
                     'push' => !empty($def['reminder']['push']) && push_supported(),
+                    'calendar' => ($def['reminder']['calendar'] ?? true) !== false,
                 ] : null,
             ]);
 

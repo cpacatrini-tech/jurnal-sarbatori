@@ -104,3 +104,10 @@ button.dicteaza.activ { background: var(--accent); border-color: var(--accent); 
 .push-card small { display: block; color: var(--gri); margin-top: 4px; }
 .push-card button.activeaza { margin-bottom: 4px; }
 .push-card button.link { width: auto; min-height: 36px; padding: 4px 0; background: none; color: var(--gri); text-decoration: underline; font-weight: 400; }
+
+/* Instalarea pe ecranul telefonului */
+.install-card { background: var(--card); border: 1px solid var(--linie); border-radius: var(--raza); padding: 12px 14px; margin: 10px 0 0; }
+.install-card strong { display: block; }
+.install-card small { display: block; color: var(--gri); margin-top: 4px; }
+.install-card ol { margin: 8px 0 0; padding-left: 20px; font-size: 15px; }
+.install-card button.link { width: auto; min-height: 36px; padding: 4px 0; background: none; color: var(--gri); text-decoration: underline; font-weight: 400; }
