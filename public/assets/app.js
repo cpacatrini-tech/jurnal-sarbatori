@@ -503,11 +503,16 @@ async function showHome() {
   S.view = 'home';
   const pending = queue();
   const list = el('ul', { class: 'lista' });
+  // app.home_recent: "today" = pe prima pagină doar înregistrările de azi (secțiunea dispare dacă nu e niciuna).
+  const onlyToday = S.cfg.app.home_recent === 'today';
+  const recentBox = el('section', { class: 'recente' });
   const render = () => {
+    const today = new Date().toDateString();
     const items = [
       ...pending.map((p) => ({ ...p, pending: true })),
       ...S.entries,
-    ].slice(0, 30);
+    ].filter((e) => !onlyToday || new Date(e.created_at).toDateString() === today).slice(0, 30);
+    recentBox.hidden = onlyToday && !items.length;
     list.replaceChildren(...(items.length ? items.map((e) => {
       const type = entryTypeById(e.type);
       return el('li', {},
@@ -516,6 +521,7 @@ async function showHome() {
         el('span', { class: 'rezumat', text: summary(e) }));
     }) : [el('li', { class: 'gol', text: 'Încă nu ai nicio înregistrare.' })]));
   };
+  recentBox.append(el('h2', { text: onlyToday ? 'Ce ai notat azi' : 'Ultimele înregistrări' }), list);
   render();
   // Capitolele cu înregistrări azi (după ora telefonului) apar colorate, cu numărul lor.
   const todayKey = new Date().toDateString();
@@ -544,7 +550,7 @@ async function showHome() {
       el('small', { text: profileTeaser() })) : null,
     S.cfg.reminder && S.cfg.reminder.calendar !== false ? el('a', { class: 'buton secundar memento', href: API + 'reminder.ics' }, '📅 ' + (S.cfg.reminder.button || 'Pune un memento zilnic în calendar')) : null,
     pending.length ? el('p', { class: 'atentie', text: `${pending.length} înregistrări așteaptă internetul ca să fie trimise.` }) : null,
-    el('section', {}, el('h2', { text: 'Ultimele înregistrări' }), list),
+    recentBox,
     el('nav', { class: 'jos' },
       S.cfg.ai && S.cfg.ai.enabled ? el('button', { class: 'secundar', text: S.cfg.ai.label, onclick: showAsk }) : null,
       el('button', { class: 'secundar', text: 'Datele mele', onclick: showMine })),

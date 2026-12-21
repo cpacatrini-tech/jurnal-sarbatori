@@ -7,7 +7,8 @@
     "period": {
       "start": "2026-12-22",
       "end": "2027-01-07"
-    }
+    },
+    "home_recent": "today"
   },
   "auth": {
     "mode": "code",
@@ -880,7 +881,7 @@
       "id": "seara",
       "label": "Seara, pe scurt",
       "icon": "🌙",
-      "description": "un minut: cum a fost ziua, la mâncare",
+      "description": "un minut: cum te-ai simțit azi la masă",
       "count_label": [
         "seară",
         "seri"
@@ -889,15 +890,16 @@
       "fields": [
         {
           "id": "ziua",
-          "label": "Cum a fost ziua de azi, la mâncare?",
+          "label": "Cât de bine te-ai simțit azi la mese?",
           "type": "scale",
           "required": true,
           "min": 1,
           "max": 5,
           "scale_labels": {
-            "1": "Grea",
-            "5": "Foarte bună"
-          }
+            "1": "Deloc bine",
+            "5": "Foarte bine"
+          },
+          "help": "Contează atmosfera și cum te-ai simțit tu, nu cât de bună a fost mâncarea."
         },
         {
           "id": "cel_mai_bun",
