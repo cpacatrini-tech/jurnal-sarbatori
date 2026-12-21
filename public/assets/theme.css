@@ -66,10 +66,10 @@ body {
 /* Butoane: rotunjite, cu „apăsare” */
 button, .buton { border-radius: 16px; font-weight: 800; transition: transform .1s, filter .15s; }
 button:active, .buton:active { transform: scale(.97); }
-.formular > button:last-child, form > button:last-of-type {
+.bara-salvare button, form > button:last-of-type {
   background: var(--accent); border: 2px solid var(--auriu); box-shadow: 0 5px 0 #8e281e; font-size: 18px;
 }
-.formular > button:last-child:active { transform: translateY(4px); box-shadow: 0 1px 0 #8e281e; }
+.bara-salvare button:active { transform: translateY(4px); box-shadow: 0 1px 0 #8e281e; }
 button.secundar, .buton.secundar { border-radius: 16px; border-width: 2px; }
 
 /* Profilul: un card auriu, ca un cadou */
@@ -139,3 +139,24 @@ button.dicteaza.activ { animation: puls 1s infinite; }
   .bara-progres i, .profil-card::after, button.dicteaza.activ, .fulg { animation: none !important; }
   .fulg { display: none; }
 }
+
+/* Dimensiuni puțin mai mici, ca să încapă mai mult pe ecran */
+body { font-size: 16px; }
+.bara-sus h1 { font-size: 21px; }
+.tip-nou { padding: 11px 13px; gap: 12px; }
+.tip-nou .icon { width: 44px; height: 44px; font-size: 22px; }
+.tip-nou strong { font-size: 16.5px; }
+.tip-nou small { font-size: 13.5px; }
+button, .buton { min-height: 46px; padding: 10px 14px; font-size: 16px; }
+.formular > .bara-salvare button { font-size: 17px; }
+.optiune { padding: 7px 13px; min-height: 42px; font-size: 15px; }
+.eticheta { font-size: 16px; }
+.formular .camp { padding: 12px; }
+.puncte span { width: 46px; height: 46px; }
+.perioada strong { font-size: 17px; }
+/* Capitolele completate azi: verde de brad, cu bifă aurie */
+.tip-nou.azi { border-color: var(--principal); background: #eef6f1; box-shadow: 0 4px 0 #cfe3d8; }
+.azi-bifa { background: var(--principal); border: 1.5px solid var(--auriu); }
+/* Bara de salvare */
+.bara-salvare { background: var(--fond); border-top: 2px solid var(--linie); }
+.bara-salvare button { background: var(--accent); border: 2px solid var(--auriu); box-shadow: 0 4px 0 #8e281e; }

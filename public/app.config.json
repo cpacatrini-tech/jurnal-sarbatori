@@ -68,14 +68,10 @@
             },
             {
               "value": 6,
-              "label": "Pregătiri tradiționale (tăiatul porcului, afumat, murături)"
-            },
-            {
-              "value": 7,
               "label": "O discuție despre ce se pregătește"
             },
             {
-              "value": 8,
+              "value": 7,
               "label": "Altceva"
             }
           ]
@@ -117,7 +113,7 @@
         },
         {
           "id": "text",
-          "label": "Ce se întâmplă?",
+          "label": "Descrie ce se întâmplă",
           "type": "longtext",
           "rows": 3,
           "voice": true
@@ -129,7 +125,7 @@
       "label": "Descrie o masă",
       "icon": "🍽️",
       "description": "o masă de sărbătoare sau una dintr-o zi obișnuită de vacanță",
-      "intro": "Completează după masă, cât îți e proaspătă în minte. Durează 4–5 minute; doar întrebările cu * sunt obligatorii.",
+      "intro": "Completează după masă, cât îți e proaspătă în minte. Durează 3–4 minute; doar întrebările cu * sunt obligatorii.",
       "count_label": [
         "masă",
         "mese"
@@ -220,18 +216,47 @@
           ]
         },
         {
+          "id": "foto",
+          "label": "Fotografii cu masa și mâncarea",
+          "type": "photo",
+          "max_photos": 4,
+          "help": "Fără fețe: doar masa, farfuriile, felurile.",
+          "button": "Adaugă o fotografie"
+        },
+        {
           "id": "cand",
           "label": "Când a avut loc?",
           "type": "datetime",
           "required": true
         },
         {
-          "id": "localitate",
+          "id": "loc_oras",
           "label": "În ce localitate?",
+          "type": "choice",
+          "options": [
+            {
+              "value": 1,
+              "label": "București"
+            },
+            {
+              "value": 2,
+              "label": "Altă localitate"
+            }
+          ]
+        },
+        {
+          "id": "localitate",
+          "label": "Care localitate?",
           "type": "text",
           "rows": 2,
           "max_length": 120,
-          "placeholder": "de exemplu: Sibiu, sau satul Răchitoasa, județul Bacău"
+          "placeholder": "de exemplu: Sibiu, sau satul Răchitoasa, județul Bacău",
+          "show_if": {
+            "field": "loc_oras",
+            "in": [
+              2
+            ]
+          }
         },
         {
           "id": "unde",
@@ -322,29 +347,6 @@
           ]
         },
         {
-          "id": "generatii",
-          "label": "Câte generații au fost la masă?",
-          "type": "choice",
-          "options": [
-            {
-              "value": 1,
-              "label": "Una"
-            },
-            {
-              "value": 2,
-              "label": "Două"
-            },
-            {
-              "value": 3,
-              "label": "Trei"
-            },
-            {
-              "value": 4,
-              "label": "Patru sau mai multe"
-            }
-          ]
-        },
-        {
           "id": "gatit",
           "label": "Cine a gătit sau a pregătit masa?",
           "type": "multi",
@@ -385,37 +387,6 @@
           ]
         },
         {
-          "id": "provenienta",
-          "label": "De unde a venit mâncarea?",
-          "type": "multi",
-          "options": [
-            {
-              "value": "acasa",
-              "label": "Gătită acasă, de la zero"
-            },
-            {
-              "value": "semi",
-              "label": "Semipreparate sau congelate"
-            },
-            {
-              "value": "gata",
-              "label": "Cumpărată gata făcută"
-            },
-            {
-              "value": "comandat",
-              "label": "Comandată sau de la restaurant"
-            },
-            {
-              "value": "tara",
-              "label": "Produse de la țară sau din gospodărie"
-            },
-            {
-              "value": "adusa",
-              "label": "Adusă de musafiri"
-            }
-          ]
-        },
-        {
           "id": "feluri",
           "label": "Ce s-a mâncat? Spune sau scrie felurile, pe rând",
           "type": "longtext",
@@ -423,14 +394,6 @@
           "required": true,
           "voice": true,
           "help": "De la aperitive la desert."
-        },
-        {
-          "id": "foto",
-          "label": "Fotografii cu masa și mâncarea",
-          "type": "photo",
-          "max_photos": 4,
-          "help": "Fără fețe: doar masa, farfuriile, felurile.",
-          "button": "Adaugă o fotografie"
         },
         {
           "id": "nelipsit",
@@ -507,49 +470,30 @@
           ]
         },
         {
-          "id": "post",
-          "label": "S-a ținut seama de post?",
-          "type": "choice",
-          "options": [
-            {
-              "value": 1,
-              "label": "Da, a fost masă de post"
-            },
-            {
-              "value": 2,
-              "label": "Parțial: unii au ținut post"
-            },
-            {
-              "value": 3,
-              "label": "Nu"
-            }
-          ]
-        },
-        {
-          "id": "sanatate",
-          "label": "A contat ceva legat de sănătate sau dietă?",
+          "id": "regim",
+          "label": "A ținut cineva de la masă un regim special?",
           "type": "multi",
           "options": [
             {
               "value": "nu",
-              "label": "Nu prea",
+              "label": "Nu",
               "exclusive": true
             },
             {
-              "value": "restrictii",
-              "label": "Cineva a avut restricții (boală, alergie, dietă)"
+              "value": "vegetarian",
+              "label": "Vegetarian sau vegan"
             },
             {
-              "value": "usor",
-              "label": "Au fost și variante mai ușoare sau vegetariene"
+              "value": "slabit",
+              "label": "Dietă de slăbit"
             },
             {
-              "value": "moderat",
-              "label": "Am mâncat mai puțin din unele feluri"
+              "value": "medical",
+              "label": "Restricții medicale (diabet, alergii, intoleranțe)"
             },
             {
-              "value": "discutat",
-              "label": "S-a discutat despre ce e sănătos"
+              "value": "altceva",
+              "label": "Altceva"
             }
           ]
         },
@@ -601,42 +545,6 @@
             {
               "value": "lichior",
               "label": "Lichioruri, vișinată"
-            }
-          ]
-        },
-        {
-          "id": "alcool_sursa",
-          "label": "De unde era băutura alcoolică?",
-          "type": "multi",
-          "show_if": {
-            "field": "bauturi",
-            "in": [
-              "vin",
-              "vin_fiert",
-              "bere",
-              "spumant",
-              "tuica",
-              "tarii",
-              "cocktail",
-              "lichior"
-            ]
-          },
-          "options": [
-            {
-              "value": "magazin",
-              "label": "Cumpărată din magazin"
-            },
-            {
-              "value": "casa",
-              "label": "Făcută în casă sau de rude"
-            },
-            {
-              "value": "cadou",
-              "label": "Primită cadou"
-            },
-            {
-              "value": "local",
-              "label": "De la restaurant sau local"
             }
           ]
         },

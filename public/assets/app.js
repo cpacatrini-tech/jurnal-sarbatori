@@ -517,9 +517,17 @@ async function showHome() {
     }) : [el('li', { class: 'gol', text: 'Încă nu ai nicio înregistrare.' })]));
   };
   render();
-  const buttons = S.cfg.entry_types.map((t) => el('button', { class: 'tip-nou', onclick: () => showForm(t) },
-    t.icon ? el('span', { class: 'icon', text: t.icon }) : null,
-    el('span', {}, el('strong', { text: t.label }), t.description ? el('small', { text: t.description }) : null)));
+  // Capitolele cu înregistrări azi (după ora telefonului) apar colorate, cu numărul lor.
+  const todayKey = new Date().toDateString();
+  const todayCount = (tid) => [...queue(), ...S.entries].filter((e) => e.type === tid && new Date(e.created_at).toDateString() === todayKey).length;
+  const makeButtons = () => S.cfg.entry_types.map((t) => {
+    const n = todayCount(t.id);
+    return el('button', { class: 'tip-nou' + (n ? ' azi' : ''), onclick: () => showForm(t) },
+      t.icon ? el('span', { class: 'icon', text: t.icon }) : null,
+      el('span', { class: 'tip-text' }, el('strong', { text: t.label }), t.description ? el('small', { text: t.description }) : null),
+      n ? el('span', { class: 'azi-bifa', text: `✓ azi: ${n}` }) : null);
+  });
+  const buttons = makeButtons();
   const card = el('div');
   const drawCard = () => {
     card.replaceChildren(periodCard([...queue(), ...S.entries]));
@@ -546,7 +554,7 @@ async function showHome() {
       await sync();
       const r = await api('entries');
       S.entries = r.entries; storeSet('entries', r.entries);
-      if (S.view === 'home') { pending.length = 0; pending.push(...queue()); render(); drawCard(); }
+      if (S.view === 'home') { pending.length = 0; pending.push(...queue()); render(); drawCard(); const box = root.querySelector('.noi'); if (box) box.querySelectorAll('.tip-nou').forEach((b, i) => b.replaceWith(makeButtons()[i])); }
     } catch (e) { handleError(e); }
   }
 }
@@ -583,28 +591,31 @@ function fieldInput(f) {
   const label = el('label', { for: id, class: 'eticheta', text: f.label + (f.required ? ' *' : '') });
   const help = f.help ? el('p', { class: 'ajutor', text: f.help }) : null;
   let get;
+  let set = () => {};
 
   switch (f.type) {
     case 'text': {
       const i = (f.rows || 1) > 1
         ? el('textarea', { id, rows: String(f.rows), maxlength: String(f.max_length || 500), placeholder: f.placeholder || '' })
         : el('input', { id, maxlength: String(f.max_length || 500), placeholder: f.placeholder || '' });
-      wrap.append(label, help || '', i, f.voice ? dictation(i) : ''); get = () => i.value.trim(); break;
+      wrap.append(label, help || '', i, f.voice ? dictation(i) : ''); get = () => i.value.trim(); set = (v) => { i.value = v ?? ''; }; break;
     }
     case 'longtext': {
       const i = el('textarea', { id, rows: String(f.rows || 4), maxlength: String(f.max_length || 5000), placeholder: f.placeholder || '' });
-      wrap.append(label, help || '', i, f.voice ? dictation(i) : ''); get = () => i.value.trim(); break;
+      wrap.append(label, help || '', i, f.voice ? dictation(i) : ''); get = () => i.value.trim(); set = (v) => { i.value = v ?? ''; }; break;
     }
     case 'number': {
       const i = el('input', { id, type: 'number', inputmode: 'decimal', min: f.min, max: f.max, step: f.step || 'any' });
-      wrap.append(label, help || '', i); get = () => (i.value === '' ? null : Number(i.value)); break;
+      wrap.append(label, help || '', i); get = () => (i.value === '' ? null : Number(i.value)); set = (v) => { i.value = v ?? ''; }; break;
     }
     case 'date':
     case 'datetime': {
       const withTime = f.type === 'datetime';
       const i = el('input', { id, type: withTime ? 'datetime-local' : 'date', value: f.default_now === false ? '' : localInputValue(new Date(), withTime) });
       wrap.append(label, help || '', i);
-      get = () => (i.value ? (withTime ? new Date(i.value).toISOString() : i.value) : null); break;
+      get = () => (i.value ? (withTime ? new Date(i.value).toISOString() : i.value) : null);
+      set = (v) => { if (v) i.value = withTime ? localInputValue(new Date(v), true) : v; };
+      break;
     }
     case 'scale': {
       const min = f.min || 1; const max = f.max || 5;
@@ -618,6 +629,7 @@ function fieldInput(f) {
       fs.append(row, el('div', { class: 'capete' }, el('small', { text: labels[min] || '' }), el('small', { text: labels[max] || '' })));
       wrap.append(fs);
       get = () => { const c = wrap.querySelector('input:checked'); return c ? Number(c.value) : null; };
+      set = (v) => { wrap.querySelectorAll('input').forEach((x) => { x.checked = Number(x.value) === v; }); };
       break;
     }
     case 'choice':
@@ -648,6 +660,10 @@ function fieldInput(f) {
         const sel = [...wrap.querySelectorAll('input:checked')].map((x) => opts[Number(x.dataset.i)].value);
         return f.type === 'multi' ? sel : (sel.length ? sel[0] : null);
       };
+      set = (v) => {
+        const want = Array.isArray(v) ? v : [v];
+        wrap.querySelectorAll('input').forEach((x) => { x.checked = want.includes(opts[Number(x.dataset.i)].value); });
+      };
       break;
     }
     case 'photo': {
@@ -677,7 +693,7 @@ function fieldInput(f) {
   const clear = () => wrap.classList.remove('lipsa');
   wrap.addEventListener('input', clear);
   wrap.addEventListener('change', clear);
-  return { f, wrap, get };
+  return { f, wrap, get, set };
 }
 
 function showForm(type) {
@@ -691,9 +707,23 @@ function showForm(type) {
     const v = src.get(); const vals = Array.isArray(v) ? v : [v];
     return vals.some((y) => (c.in || []).includes(y));
   };
-  const refresh = () => fields.forEach((x) => { x.wrap.hidden = !visible(x); });
   const err = el('p', { class: 'eroare', role: 'alert' });
   const save = el('button', { text: type.save_label || 'Salvează' });
+  const counter = el('span', { class: 'contor' });
+  const isEmpty = (v) => v === null || v === '' || (Array.isArray(v) && v.length === 0);
+  // Ciorna: dacă formularul e închis la jumătate, se regăsește la redeschidere (fără fotografii).
+  const draftKey = 'ciorna_' + type.id;
+  const saveDraft = () => {
+    const d = {};
+    fields.forEach((x) => { if (x.f.type !== 'photo' && !x.f.default_by_date) { const v = x.get(); if (!isEmpty(v)) d[x.f.id] = v; } });
+    if (Object.keys(d).some((k) => !['cand', 'data'].includes(k))) storeSet(draftKey, d); else storeDel(draftKey);
+  };
+  const refresh = () => {
+    fields.forEach((x) => { x.wrap.hidden = !visible(x); });
+    const vis = fields.filter((x) => visible(x));
+    const done = vis.filter((x) => !isEmpty(x.get())).length;
+    counter.textContent = `${done} din ${vis.length} răspunse`;
+  };
   screen(
     header(type.label, showHome),
     type.intro ? el('p', { class: 'intro', text: type.intro }) : null,
@@ -714,17 +744,29 @@ function showForm(type) {
         }
         if (missing.length) { err.textContent = 'Mai ai de completat: ' + missing.join(', '); return; }
         save.disabled = true;
+        const before = [...queue(), ...S.entries].filter((e) => e.type === type.id).length;
         setQueue([...queue(), { client_uuid: uuid(), type: type.id, data, photos, created_at: new Date().toISOString() }]);
+        storeDel(draftKey);
+        const sent = queue()[queue().length - 1];
         await sync();
-        toast(queue().length ? 'Salvat pe telefon. Se trimite când ai internet.' : (type.thanks || 'Mulțumesc! Am salvat.'));
-        emit('saved', { type: type.id });
+        if (sent && !queue().some((q) => q.client_uuid === sent.client_uuid)) S.entries = [{ ...sent, data: { ...sent.data } }, ...S.entries];
+        const n = before + 1;
+        const cl = Array.isArray(type.count_label) ? type.count_label : null;
+        const tally = cl ? ` Ai notat până acum ${n === 1 ? 'o ' + cl[0] : n + ' ' + cl[1]}${S.cfg.profile ? ', iar profilul tău crește' : ''}.` : '';
+        toast(queue().length ? 'Salvat pe telefon. Se trimite când ai internet.' : (type.thanks || 'Mulțumesc! Am salvat.') + tally);
+        emit('saved', { type: type.id, count: n });
         showHome();
       },
-    }, fields.map((x) => x.wrap), err, save),
+    }, fields.map((x) => x.wrap), err, el('div', { class: 'bara-salvare' }, counter, save)),
   );
+  const draft = storeGet(draftKey);
+  if (draft) {
+    fields.forEach((x) => { if (x.f.id in draft) x.set(draft[x.f.id]); });
+    toast('Am păstrat ce începuseși să completezi.');
+  }
   const form = root.querySelector('form.formular');
-  form.addEventListener('change', refresh);
-  form.addEventListener('input', refresh);
+  form.addEventListener('change', () => { refresh(); saveDraft(); });
+  form.addEventListener('input', () => { refresh(); saveDraft(); });
   refresh();
 }
 
