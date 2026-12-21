@@ -5,7 +5,7 @@
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#f6f5f9",
+  "background_color": "#b5332a",
   "theme_color": "#1f5a43",
   "icons": [
     {
@@ -23,6 +23,52 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Descrie o masă",
+      "short_name": "O masă",
+      "url": "./#nou=masa",
+      "icons": [
+        {
+          "src": "assets/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Pregătiri",
+      "short_name": "Pregătiri",
+      "url": "./#nou=pregatiri",
+      "icons": [
+        {
+          "src": "assets/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Am văzut online",
+      "short_name": "Online",
+      "url": "./#nou=online",
+      "icons": [
+        {
+          "src": "assets/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Seara, pe scurt",
+      "short_name": "Seara",
+      "url": "./#nou=seara",
+      "icons": [
+        {
+          "src": "assets/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
     }
   ]
 }

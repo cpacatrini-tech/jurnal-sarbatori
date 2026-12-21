@@ -8,7 +8,8 @@
       "start": "2026-12-22",
       "end": "2027-01-07"
     },
-    "home_recent": "today"
+    "home_recent": "today",
+    "badge": "remaining_today"
   },
   "auth": {
     "mode": "code",

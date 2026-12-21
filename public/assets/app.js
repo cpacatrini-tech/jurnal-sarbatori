@@ -499,7 +499,24 @@ function showProfile() {
   );
 }
 
+// Bulina de pe iconița aplicației: câte capitole mai sunt de completat azi (app.badge = "remaining_today").
+// Merge pe aplicația instalată: Windows/macOS și iPhone (cu notificările permise); unde nu e suportată, nu face nimic.
+function updateBadge() {
+  if (!S.cfg || S.cfg.app.badge !== 'remaining_today' || !('setAppBadge' in navigator)) return;
+  const today = new Date().toDateString();
+  const all = [...queue(), ...S.entries];
+  const left = S.cfg.entry_types.filter((t) => !all.some((e) => e.type === t.id && new Date(e.created_at).toDateString() === today)).length;
+  (left ? navigator.setAppBadge(left) : navigator.clearAppBadge()).catch(() => {});
+}
+
 async function showHome() {
+  // Scurtăturile din manifest (apăsare lungă pe iconiță) deschid direct un formular: ./#nou=<id>
+  const jump = location.hash.match(/^#nou=([\w-]+)$/);
+  if (jump) {
+    history.replaceState(null, '', location.pathname + location.search);
+    const t = entryTypeById(jump[1]);
+    if (t) { showForm(t); return; }
+  }
   S.view = 'home';
   const pending = queue();
   const list = el('ul', { class: 'lista' });
@@ -534,6 +551,7 @@ async function showHome() {
       n ? el('span', { class: 'azi-bifa', text: `✓ azi: ${n}` }) : null);
   });
   const buttons = makeButtons();
+  updateBadge();
   const card = el('div');
   const drawCard = () => {
     card.replaceChildren(periodCard([...queue(), ...S.entries]));
@@ -560,7 +578,7 @@ async function showHome() {
       await sync();
       const r = await api('entries');
       S.entries = r.entries; storeSet('entries', r.entries);
-      if (S.view === 'home') { pending.length = 0; pending.push(...queue()); render(); drawCard(); const box = root.querySelector('.noi'); if (box) box.querySelectorAll('.tip-nou').forEach((b, i) => b.replaceWith(makeButtons()[i])); }
+      if (S.view === 'home') { pending.length = 0; pending.push(...queue()); render(); drawCard(); const box = root.querySelector('.noi'); if (box) box.querySelectorAll('.tip-nou').forEach((b, i) => b.replaceWith(makeButtons()[i])); updateBadge(); }
     } catch (e) { handleError(e); }
   }
 }
