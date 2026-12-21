@@ -10,45 +10,65 @@ concurrency:
   group: deploy
   cancel-in-progress: false
 
+# Valorile care nu sunt secrete stau aici; parolele vin din GitHub Secrets.
+env:
+  TABLE_PREFIX: sarbatori_
+  SERVER_DIR: /sarbatori/
+  FTP_SERVER: ftp.cultresearch.ro
+  FTP_USERNAME: deploy@cultresearch.ro
+  DB_NAME: cultrelp_aicult
+  DB_USER: cultrelp_aicult
+  MAIL_FROM: no-reply@cultresearch.ro
+
 jobs:
   deploy:
-    # Rulează doar după ce variabilele sunt setate în GitHub (Settings → Secrets and variables → Actions → Variables).
-    if: ${{ vars.SERVER_DIR != '' && vars.TABLE_PREFIX != '' }}
     runs-on: ubuntu-latest
     steps:
+      - name: Verifică dacă parolele sunt setate
+        id: gata
+        env:
+          P1: ${{ secrets.FTP_PASSWORD }}
+          P2: ${{ secrets.DB_PASSWORD }}
+          P3: ${{ secrets.ADMIN_PASSWORD }}
+          P4: ${{ secrets.APP_SECRET }}
+        run: |
+          if [ -n "$P1" ] && [ -n "$P2" ] && [ -n "$P3" ] && [ -n "$P4" ]; then echo "ok=true" >> "$GITHUB_OUTPUT"
+          else echo "ok=false" >> "$GITHUB_OUTPUT"; echo "::notice::Publicarea așteaptă secretele FTP_PASSWORD, DB_PASSWORD, ADMIN_PASSWORD și APP_SECRET."; fi
+
       - uses: actions/checkout@v4
+        if: steps.gata.outputs.ok == 'true'
 
       - name: Pregătește PHP 8.1 (aceeași versiune ca pe server)
+        if: steps.gata.outputs.ok == 'true'
         uses: shivammathur/setup-php@v2
         with:
           php-version: '8.1'
 
       - name: Verifică sintaxa PHP
+        if: steps.gata.outputs.ok == 'true'
         run: find public scripts -name '*.php' -print0 | xargs -0 -n1 php -l
 
       - name: Verifică app.config.json
+        if: steps.gata.outputs.ok == 'true'
         run: php -r 'json_decode(file_get_contents("public/app.config.json"), true, 64, JSON_THROW_ON_ERROR); echo "app.config.json valid\n";'
 
       - name: Generează config.php din secrete
+        if: steps.gata.outputs.ok == 'true'
         env:
-          DB_HOST: ${{ secrets.DB_HOST }}
-          DB_NAME: ${{ secrets.DB_NAME }}
-          DB_USER: ${{ secrets.DB_USER }}
           DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
-          TABLE_PREFIX: ${{ vars.TABLE_PREFIX }}
           APP_SECRET: ${{ secrets.APP_SECRET }}
           ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
-          MAIL_FROM: ${{ vars.MAIL_FROM }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           AI_MODEL: ${{ vars.AI_MODEL }}
         run: php scripts/make-config.php
 
       - name: Urcă pe server (FTPS)
+        if: steps.gata.outputs.ok == 'true'
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
         with:
-          server: ${{ secrets.FTP_SERVER }}
-          username: ${{ secrets.FTP_USERNAME }}
+          server: ${{ env.FTP_SERVER }}
+          username: ${{ env.FTP_USERNAME }}
           password: ${{ secrets.FTP_PASSWORD }}
           protocol: ftps
           local-dir: ./public/
-          server-dir: ${{ vars.SERVER_DIR }}
+          server-dir: ${{ env.SERVER_DIR }}
