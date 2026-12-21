@@ -305,6 +305,66 @@ function periodCard(items) {
     el('small', { text: `${fmt(p.start)} – ${fmt(p.end)} · ${tally}` }));
 }
 
+// ---------- notificări push ----------
+// iPhone: merge doar cu aplicația adăugată pe ecranul principal (iOS 16.4+).
+function pushState() {
+  const ios = /iPad|iPhone|iPod/.test(navigator.userAgent);
+  const standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) return ios && !standalone ? 'ios-instaleaza' : 'nesuportat';
+  if (Notification.permission === 'denied') return 'refuzat';
+  return 'posibil';
+}
+
+function urlB64ToBytes(s) {
+  const pad = '='.repeat((4 - (s.length % 4)) % 4);
+  const raw = atob((s + pad).replace(/-/g, '+').replace(/_/g, '/'));
+  return Uint8Array.from([...raw].map((c) => c.charCodeAt(0)));
+}
+
+async function currentSub() {
+  try { const reg = await navigator.serviceWorker.ready; return await reg.pushManager.getSubscription(); } catch (e) { return null; }
+}
+
+async function enablePush() {
+  const perm = await Notification.requestPermission();
+  if (perm !== 'granted') { toast('Fără permisiune, nu pot trimite mementoul. Rămâne varianta din calendar.'); return false; }
+  const { key } = await api('push/key');
+  const reg = await navigator.serviceWorker.ready;
+  const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlB64ToBytes(key) });
+  await api('push/subscribe', { body: sub.toJSON() });
+  return true;
+}
+
+function pushCard() {
+  const r = S.cfg.reminder, ora = r.time || '20:00';
+  const box = el('div', { class: 'push-card' });
+  const draw = async () => {
+    const st = pushState();
+    if (st === 'ios-instaleaza') {
+      box.replaceChildren(el('strong', { text: `🔔 Memento la ${ora}` }), el('small', { text: 'Pe iPhone, notificările merg după ce adaugi aplicația pe ecranul principal: butonul Partajează din Safari, apoi „Adaugă pe ecranul principal”. Deschide-o de acolo și revino aici.' }));
+      return;
+    }
+    if (st === 'nesuportat') { box.replaceChildren(el('small', { text: 'Telefonul acesta nu primește notificări din aplicații web. Folosește mementoul din calendar.' })); return; }
+    if (st === 'refuzat') { box.replaceChildren(el('small', { text: 'Notificările sunt blocate pentru această aplicație, din setările telefonului. Le poți porni de acolo sau poți folosi mementoul din calendar.' })); return; }
+    const sub = await currentSub();
+    if (sub) {
+      box.replaceChildren(el('strong', { text: `🔔 Memento activ, seara la ${ora}` }), el('small', { text: 'Îl primești doar în zilele în care n-ai notat încă nimic.' }),
+        el('button', { class: 'link', text: 'Oprește mementoul', onclick: async () => {
+          try { await api('push/unsubscribe', { body: { endpoint: sub.endpoint } }); await sub.unsubscribe(); toast('Mementoul a fost oprit.'); } catch (e) { handleError(e); }
+          draw();
+        } }));
+    } else {
+      box.replaceChildren(el('button', { class: 'activeaza', text: `🔔 Vreau un memento seara, la ${ora}`, onclick: async (ev) => {
+        ev.target.disabled = true;
+        try { if (await enablePush()) toast(`Gata! Te anunț seara, la ${ora}, dacă n-ai notat nimic.`); } catch (e) { toast('Nu am putut porni notificările. Încearcă mementoul din calendar.'); }
+        draw();
+      } }), el('small', { text: 'Doar în zilele în care n-ai notat încă nimic.' }));
+    }
+  };
+  draw();
+  return box;
+}
+
 // ---------- profilul participantului ----------
 // Se calculează în telefon, din înregistrările lui; nimic nou nu pleacă spre server.
 function profileTeaser() {
@@ -405,7 +465,8 @@ async function showHome() {
     S.cfg.profile ? el('button', { class: 'profil-card', onclick: showProfile },
       el('strong', { text: S.cfg.profile.title || 'Profilul tău' }),
       el('small', { text: profileTeaser() })) : null,
-    S.cfg.reminder ? el('a', { class: 'buton secundar memento', href: API + 'reminder.ics' }, '🔔 ' + (S.cfg.reminder.button || 'Pune un memento zilnic în calendar')) : null,
+    S.cfg.reminder && S.cfg.reminder.push ? pushCard() : null,
+    S.cfg.reminder ? el('a', { class: 'buton secundar memento', href: API + 'reminder.ics' }, '📅 ' + (S.cfg.reminder.button || 'Pune un memento zilnic în calendar')) : null,
     pending.length ? el('p', { class: 'atentie', text: `${pending.length} înregistrări așteaptă internetul ca să fie trimise.` }) : null,
     el('section', {}, el('h2', { text: 'Ultimele înregistrări' }), list),
     el('nav', { class: 'jos' },

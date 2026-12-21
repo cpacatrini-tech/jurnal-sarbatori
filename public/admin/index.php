@@ -2,6 +2,7 @@
 // Panoul cercetătorului: participanți, coduri, înregistrări, export, bază de date.
 declare(strict_types=1);
 require dirname(__DIR__) . '/lib/bootstrap.php';
+require dirname(__DIR__) . '/lib/push.php';
 
 security_headers(false);
 header('Content-Type: text/html; charset=utf-8');
@@ -63,7 +64,10 @@ function layout(string $title, string $body): void
     $nav = '';
     if (!empty($_SESSION['admin'])) {
         foreach (['acasa' => 'Prezentare', 'participanti' => 'Participanți', 'inregistrari' => 'Înregistrări',
-                     'export' => 'Export', 'baza' => 'Bază de date', 'jurnal' => 'Jurnal admin'] as $p => $label) {
+                     'export' => 'Export', 'notificari' => 'Notificări', 'baza' => 'Bază de date', 'jurnal' => 'Jurnal admin'] as $p => $label) {
+            if ($p === 'notificari' && empty(app_def()['reminder']['push'])) {
+                continue;
+            }
             $cls = (($_GET['p'] ?? 'acasa') === $p) ? ' class="activ"' : '';
             $nav .= "<a href=\"?p=$p\"$cls>$label</a>";
         }
@@ -296,6 +300,41 @@ switch ($page) {
                 ? '<div class="atentie"><p>Migrații de aplicat: ' . h(implode(', ', $pending)) . '</p><form method="post">' . csrf() . '<input type="hidden" name="actiune" value="migreaza"><button>Aplică migrațiile</button></form></div>'
                 : '<p class="ok">Baza de date e la zi.</p>') . '<h2>Verificări</h2>' . $cfgList . $storage . $prot .
             '<p class="gri">PHP ' . h(PHP_VERSION) . ' · MariaDB ' . h(db()->server_info) . ' · versiunea acordului: ' . h(consent_version()) . '</p>');
+
+    case 'notificari':
+        $out = '';
+        if (!push_supported()) {
+            layout('Notificări', '<p class="eroare">Serverul nu are extensia PHP openssl cu curba prime256v1. Notificările push nu pot funcționa; rămâne mementoul din calendar.</p>');
+        }
+        $keys = vapid_keys();
+        if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['actiune'] ?? '') === 'test') {
+            $uid = (int)($_POST['user'] ?? 0);
+            $r = run_reminders(true, $uid);
+            admin_log('push_test', pseudonym_for($uid) . ': ' . json_encode($r));
+            $out = $r['trimise'] ? '<p class="ok">Notificarea de test a plecat (' . (int)$r['trimise'] . ' telefon/telefoane). Ar trebui să apară în câteva secunde.</p>'
+                : '<p class="eroare">Nu a plecat nimic: participantul nu are notificările pornite pe niciun telefon, sau serviciul de push a refuzat (vezi error_log).</p>';
+        }
+        $subs = q_all('SELECT u.id, u.pseudonym, COUNT(*) n, MAX(s.last_sent_day) ultima FROM ' . t('push_subs') . ' s JOIN ' . t('users') . ' u ON u.id = s.user_id
+                       WHERE u.deleted_at IS NULL GROUP BY u.id, u.pseudonym ORDER BY u.id');
+        $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
+        $base = $scheme . '://' . ($_SERVER['HTTP_HOST'] ?? '') . rtrim(dirname(dirname($_SERVER['SCRIPT_NAME'])), '/');
+        $url = $base . '/api/index.php?r=cron&key=' . cron_key();
+        $rows = '';
+        $opts = '';
+        foreach ($subs as $u) {
+            $rows .= '<tr><td>' . h($u['pseudonym']) . '</td><td class="num">' . (int)$u['n'] . '</td><td>' . h($u['ultima'] ?? '—') . '</td></tr>';
+            $opts .= '<option value="' . (int)$u['id'] . '">' . h($u['pseudonym']) . '</option>';
+        }
+        $rem = app_def()['reminder'] ?? [];
+        layout('Notificări', $out . '<p>Mementoul pleacă zilnic după ora <b>' . h($rem['time'] ?? '20:00') . '</b> (ora României), în perioada studiului, doar către cei care au pornit notificările, au acord activ și <b>n-au notat nimic în ziua respectivă</b>. Nimeni nu-l primește de două ori în aceeași zi.</p>
+            <div class="card"><h2>Pasul unic din cPanel: Cron Jobs</h2>
+            <ol><li>În cPanel, deschide <b>Cron Jobs</b>.</li><li>La „Common Settings” alege <b>Once Per Hour (0 * * * *)</b>.</li>
+            <li>La „Command” lipește rândul de mai jos și apasă <b>Add New Cron Job</b>.</li></ol>
+            <p><code>wget -q -O /dev/null "' . h($url) . '"</code></p>
+            <p class="gri">Rulează din oră în oră, dar trimite doar după ora mementoului și o singură dată pe zi. Adresa conține o cheie: nu o publica.</p></div>
+            <h2>Telefoane cu notificările pornite</h2><table><tr><th>Participant</th><th>Telefoane</th><th>Ultimul memento</th></tr>' . ($rows ?: '<tr><td colspan="3">Încă niciunul.</td></tr>') . '</table>
+            ' . ($opts ? '<form method="post" class="card rand" style="margin-top:16px">' . csrf() . '<input type="hidden" name="actiune" value="test"><label>Trimite acum un test către<select name="user">' . $opts . '</select></label><button>Trimite testul</button></form>' : '') . '
+            <p class="gri">Cheia de semnare a fost creată la ' . h(local_time($keys['created_at'] ?? null)) . ' și stă în folderul protejat storage/.</p>');
 
     case 'jurnal':
         $rows = '';

@@ -1,12 +1,12 @@
 /* Culorile se schimbă din variabilele de mai jos, pentru fiecare aplicație. */
 :root {
-  --principal: #7a1f2b;
+  --principal: #4b2a7b;
   --text: #1d2340;
-  --accent: #c27a1a;
+  --accent: #ef6f5e;
   --gri: #6b6f80;
-  --fond: #faf6f1;
+  --fond: #f6f5f9;
   --card: #fff;
-  --linie: #eadfd6;
+  --linie: #e2e0ea;
   --raza: 14px;
 }
 * { box-sizing: border-box; }
@@ -97,3 +97,10 @@ button.dicteaza.activ { background: var(--accent); border-color: var(--accent); 
 .profil-rand b { text-align: right; }
 .profil-lista { margin: 0; padding-left: 18px; }
 .profil-lista li { margin-bottom: 4px; }
+
+/* Mementoul prin notificări */
+.push-card { background: var(--card); border: 1px solid var(--linie); border-radius: var(--raza); padding: 12px 14px; margin-top: 12px; }
+.push-card strong { display: block; }
+.push-card small { display: block; color: var(--gri); margin-top: 4px; }
+.push-card button.activeaza { margin-bottom: 4px; }
+.push-card button.link { width: auto; min-height: 36px; padding: 4px 0; background: none; color: var(--gri); text-decoration: underline; font-weight: 400; }

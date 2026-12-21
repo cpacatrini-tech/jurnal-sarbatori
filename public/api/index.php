@@ -3,6 +3,7 @@
 declare(strict_types=1);
 require dirname(__DIR__) . '/lib/bootstrap.php';
 require dirname(__DIR__) . '/lib/ai.php';
+require dirname(__DIR__) . '/lib/push.php';
 
 security_headers();
 
@@ -22,7 +23,13 @@ try {
                 'entry_types' => $def['entry_types'],
                 'ai' => ['enabled' => ai_enabled(), 'label' => $def['ai']['label'] ?? 'Întreabă'],
                 'profile' => $def['profile'] ?? null,
-                'reminder' => isset($def['reminder'], $def['app']['period']) ? ['button' => $def['reminder']['button'] ?? null] : null,
+                'reminder' => isset($def['reminder'], $def['app']['period']) ? [
+                    'button' => $def['reminder']['button'] ?? null,
+                    'time' => $def['reminder']['time'] ?? '20:00',
+                    'title' => $def['reminder']['title'] ?? ($def['app']['name'] ?? ''),
+                    'text' => $def['reminder']['text'] ?? '',
+                    'push' => !empty($def['reminder']['push']) && push_supported(),
+                ] : null,
             ]);
 
         case 'POST auth/code':
@@ -279,6 +286,42 @@ try {
             header('Content-Disposition: inline; filename="memento.ics"');
             echo implode("\r\n", $lines) . "\r\n";
             exit;
+
+        // ---- Notificări push ----
+        case 'GET push/key':
+            if (empty(app_def()['reminder']['push']) || !push_supported()) {
+                fail(404, 'Notificările nu sunt active.');
+            }
+            json_out(['key' => vapid_keys()['public']]);
+
+        case 'POST push/subscribe':
+            $user = require_user();
+            require_consent($user);
+            $in = json_in();
+            $endpoint = (string)($in['endpoint'] ?? '');
+            $host = (string)parse_url($endpoint, PHP_URL_HOST);
+            // Doar serviciile de push ale browserelor (Google, Mozilla, Apple, Microsoft).
+            if (strncmp($endpoint, 'https://', 8) !== 0 || strlen($endpoint) > 1000
+                || !preg_match('/(^|\.)(googleapis\.com|mozilla\.com|mozaws\.net|push\.apple\.com|notify\.windows\.com)$/', $host)) {
+                fail(400, 'Abonament invalid.');
+            }
+            q('INSERT INTO ' . t('push_subs') . ' (user_id, endpoint, endpoint_hash, created_at) VALUES (?, ?, ?, ?)
+               ON DUPLICATE KEY UPDATE user_id = VALUES(user_id)',
+                [(int)$user['id'], $endpoint, hash('sha256', $endpoint), now_utc()]);
+            json_out(['ok' => true]);
+
+        case 'POST push/unsubscribe':
+            $user = require_user();
+            $endpoint = (string)(json_in()['endpoint'] ?? '');
+            q('DELETE FROM ' . t('push_subs') . ' WHERE user_id = ? AND endpoint_hash = ?', [(int)$user['id'], hash('sha256', $endpoint)]);
+            json_out(['ok' => true]);
+
+        // Apelat de Cron Jobs din cPanel, de exemplu în fiecare oră.
+        case 'GET cron':
+            if (!hash_equals(cron_key(), (string)($_GET['key'] ?? ''))) {
+                fail(403, 'Cheie greșită.');
+            }
+            json_out(run_reminders());
 
         default:
             fail(404, 'Rută necunoscută.');

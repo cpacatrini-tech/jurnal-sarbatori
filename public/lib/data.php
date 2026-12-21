@@ -37,6 +37,11 @@ function delete_user_data(int $userId): void
     foreach (['files', 'entries', 'consents', 'sessions', 'ai_usage'] as $table) {
         q('DELETE FROM ' . t($table) . ' WHERE user_id = ?', [$userId]);
     }
+    try {
+        q('DELETE FROM ' . t('push_subs') . ' WHERE user_id = ?', [$userId]);
+    } catch (Throwable $e) {
+        // tabelul există doar după migrația 002
+    }
     // Rândul rămâne doar ca pseudonimul să nu fie refolosit; nu mai conține date personale.
     q('UPDATE ' . t('users') . ' SET email = NULL, code_hash = NULL, grp = NULL, deleted_at = ? WHERE id = ?', [now_utc(), $userId]);
 }

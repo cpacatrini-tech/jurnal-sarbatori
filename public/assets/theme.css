@@ -114,6 +114,12 @@ button.dicteaza { border-radius: 999px; border-color: var(--accent); color: var(
 button.dicteaza.activ { animation: puls 1s infinite; }
 @keyframes puls { 50% { box-shadow: 0 0 0 8px rgba(192, 57, 43, .18); } }
 
+/* Mementoul: un clopoțel care se leagănă */
+.push-card { border: 2px dashed var(--auriu); border-radius: 20px; background: #fffaf0; }
+.push-card button.activeaza { background: var(--principal); border: 2px solid var(--auriu); box-shadow: 0 4px 0 #153f30; }
+.push-card button.activeaza:active { transform: translateY(3px); box-shadow: 0 1px 0 #153f30; }
+.push-card strong { color: var(--principal); }
+
 /* Lista de înregistrări */
 .lista li { border-radius: 16px; border-width: 2px; }
 .lista .tip { color: var(--principal); }

@@ -1,6 +1,6 @@
 // Păstrează interfața pe telefon ca aplicația să se deschidă și fără internet.
 // Datele (API) nu se pun în cache. Schimbă VERSIUNE la fiecare modificare a fișierelor de mai jos.
-const VERSIUNE = 'sarbatori-v2';
+const VERSIUNE = 'sarbatori-v3';
 const FISIERE = ['./', 'index.html', 'assets/app.css', 'assets/app.js', 'assets/theme.css', 'assets/theme.js', 'assets/icon.svg', 'manifest.webmanifest'];
 
 self.addEventListener('install', (e) => {
@@ -27,4 +27,26 @@ self.addEventListener('fetch', (e) => {
       })
       .catch(() => caches.match(e.request).then((r) => r || caches.match('index.html'))),
   );
+});
+
+// Notificările push vin fără conținut: textul mementoului se ia din configurația aplicației.
+self.addEventListener('push', (e) => {
+  e.waitUntil((async () => {
+    let title = 'Jurnalul de azi', body = 'Un minut pentru jurnalul de azi?';
+    try {
+      const r = await fetch('api/index.php?r=config', { cache: 'no-store' });
+      const c = await r.json();
+      if (c.reminder) { title = c.reminder.title || title; body = c.reminder.text || body; }
+    } catch (err) { /* fără internet: textul de rezervă */ }
+    await self.registration.showNotification(title, { body, icon: 'assets/icon-192.png', badge: 'assets/icon-192.png', tag: 'memento', renotify: false });
+  })());
+});
+
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  e.waitUntil((async () => {
+    const wins = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    for (const w of wins) { if ('focus' in w) return w.focus(); }
+    return self.clients.openWindow('./');
+  })());
 });
