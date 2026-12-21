@@ -9,4 +9,5 @@
 - **Intrare:** cod de participant generat din panou; fără email
 - **AI:** nu
 - **Ce se face cu datele:** analiză etnografică (codare pe text și fotografii), plus numărători simple din export
-- **Deschis:** adresa de email de contact din textul de consimțământ; avizul de etică, de verificat cu coordonatorul
+- **Contact în consimțământ:** cpacatrini@gmail.com
+- **Deschis:** avizul de etică, de verificat cu coordonatorul
