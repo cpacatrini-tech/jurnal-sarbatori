@@ -81,3 +81,19 @@ button.dicteaza.activ { background: var(--accent); border-color: var(--accent); 
 .bara-progres { height: 8px; background: rgba(255,255,255,.25); border-radius: 4px; margin-top: 8px; overflow: hidden; }
 .bara-progres i { display: block; height: 100%; width: 0; background: #fff; border-radius: 4px; }
 [hidden] { display: none !important; }
+
+/* Profilul participantului și mementoul */
+.profil-card { display: block; text-align: left; margin-top: 12px; background: var(--accent); }
+.profil-card strong { display: block; font-size: 18px; }
+.profil-card small { display: block; font-weight: 400; opacity: .92; margin-top: 4px; }
+.memento { margin-top: 10px; }
+.profil-item { background: var(--card); border: 1px solid var(--linie); border-radius: var(--raza); padding: 14px 16px; margin-bottom: 12px; }
+.profil-item h2 { margin: 0 0 10px; color: var(--text); font-size: 16px; }
+.profil-item .mare { font-size: 40px; font-weight: 800; color: var(--principal); margin: 0; line-height: 1.1; }
+.profil-item small { color: var(--gri); }
+.profil-rand { display: grid; grid-template-columns: minmax(0, 9em) 1fr 2em; gap: 8px; align-items: center; font-size: 15px; margin-bottom: 6px; }
+.profil-bara { height: 10px; background: var(--fond); border-radius: 5px; overflow: hidden; }
+.profil-bara i { display: block; height: 100%; background: var(--principal); border-radius: 5px; }
+.profil-rand b { text-align: right; }
+.profil-lista { margin: 0; padding-left: 18px; }
+.profil-lista li { margin-bottom: 4px; }

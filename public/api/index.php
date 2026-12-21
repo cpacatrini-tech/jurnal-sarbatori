@@ -21,6 +21,8 @@ try {
                 'consent' => $def['consent'],
                 'entry_types' => $def['entry_types'],
                 'ai' => ['enabled' => ai_enabled(), 'label' => $def['ai']['label'] ?? 'Întreabă'],
+                'profile' => $def['profile'] ?? null,
+                'reminder' => isset($def['reminder'], $def['app']['period']) ? ['button' => $def['reminder']['button'] ?? null] : null,
             ]);
 
         case 'POST auth/code':
@@ -29,8 +31,8 @@ try {
             }
             $in = json_in();
             $code = normalize_code((string)($in['code'] ?? ''));
-            if (strlen($code) !== 12) {
-                fail(400, 'Codul are 12 caractere.');
+            if (strlen($code) !== code_length()) {
+                fail(400, 'Codul are ' . code_length() . ' caractere.');
             }
             $user = q_one('SELECT * FROM ' . t('users') . ' WHERE code_hash = ? AND deleted_at IS NULL', [secret_hash($code)]);
             if (!$user) {
@@ -110,7 +112,7 @@ try {
             $user = require_user();
             require_consent($user);
             $rows = q_all('SELECT id, client_uuid, type, data, created_at FROM ' . t('entries') . '
-                           WHERE user_id = ? AND deleted_at IS NULL ORDER BY created_at DESC LIMIT 100', [(int)$user['id']]);
+                           WHERE user_id = ? AND deleted_at IS NULL ORDER BY created_at DESC LIMIT 500', [(int)$user['id']]);
             foreach ($rows as &$r) {
                 $r['data'] = json_decode($r['data'], true);
                 $r['created_at'] = $r['created_at'] . 'Z';
@@ -241,6 +243,42 @@ try {
                 fail(429, 'Ai atins limita de întrebări pentru azi.');
             }
             json_out(['answer' => ai_ask($text, mb_substr((string)($in['context'] ?? ''), 0, 4000))]);
+
+        // Memento zilnic pentru calendarul telefonului (app.reminder + app.period). Merge pe orice telefon, fără server de notificări.
+        case 'GET reminder.ics':
+            $def = app_def();
+            $rem = $def['reminder'] ?? null;
+            $per = $def['app']['period'] ?? null;
+            if (!$rem || !$per) {
+                fail(404, 'Aplicația nu are memento.');
+            }
+            $tz = new DateTimeZone('Europe/Bucharest');
+            $start = new DateTime($per['start'] . ' ' . ($rem['time'] ?? '20:00'), $tz);
+            $end = new DateTime($per['end'] . ' ' . ($rem['time'] ?? '20:00'), $tz);
+            $utc = fn(DateTime $d) => (clone $d)->setTimezone(new DateTimeZone('UTC'))->format('Ymd\THis\Z');
+            $esc = fn(string $t) => str_replace(["\\", ';', ',', "\n"], ['\\\\', '\\;', '\\,', '\\n'], $t);
+            $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
+            $url = $scheme . '://' . ($_SERVER['HTTP_HOST'] ?? '') . rtrim(dirname(dirname($_SERVER['SCRIPT_NAME'])), '/') . '/';
+            $title = (string)($rem['title'] ?? ($def['app']['name'] ?? 'Jurnal'));
+            $lines = [
+                'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//app-studio//memento//RO', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
+                'BEGIN:VEVENT',
+                'UID:' . ($def['app']['slug'] ?? 'app') . '-memento@' . ($_SERVER['HTTP_HOST'] ?? 'app'),
+                'DTSTAMP:' . gmdate('Ymd\THis\Z'),
+                'DTSTART:' . $utc($start),
+                'DURATION:PT10M',
+                'RRULE:FREQ=DAILY;UNTIL=' . $utc($end),
+                'SUMMARY:' . $esc($title),
+                'DESCRIPTION:' . $esc(($rem['text'] ?? '') . ' ' . $url),
+                'URL:' . $url,
+                'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' . $esc($title), 'TRIGGER:PT0M', 'END:VALARM',
+                'END:VEVENT', 'END:VCALENDAR',
+            ];
+            header_remove('Content-Type');
+            header('Content-Type: text/calendar; charset=utf-8');
+            header('Content-Disposition: inline; filename="memento.ics"');
+            echo implode("\r\n", $lines) . "\r\n";
+            exit;
 
         default:
             fail(404, 'Rută necunoscută.');

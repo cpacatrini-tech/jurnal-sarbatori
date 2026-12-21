@@ -15,14 +15,23 @@ function normalize_code(string $code): string
     return strtoupper(preg_replace('/[^A-Za-z0-9]/', '', $code) ?? '');
 }
 
+/** Lungimea codului: auth.code_length din app.config.json (6–16, implicit 12). */
+function code_length(): int
+{
+    $n = (int)(app_def()['auth']['code_length'] ?? 12);
+    return max(6, min(16, $n));
+}
+
 function new_participant_code(): string
 {
     $chars = '';
     $max = strlen(CODE_ALPHABET) - 1;
-    for ($i = 0; $i < 12; $i++) {
+    $len = code_length();
+    for ($i = 0; $i < $len; $i++) {
         $chars .= CODE_ALPHABET[random_int(0, $max)];
     }
-    return implode('-', str_split($chars, 4));
+    // Grupe de 3 (până la 9 caractere) sau de 4, despărțite prin cratimă, ca să se citească ușor.
+    return implode('-', str_split($chars, $len <= 9 ? 3 : 4));
 }
 
 function pseudonym_for(int $userId): string

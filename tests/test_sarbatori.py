@@ -1,58 +1,108 @@
-"""Test de capăt la capăt pentru jurnalul meselor de sărbători (Playwright).
+"""Test de capăt la capăt pentru jurnalul meselor de sărbători (Playwright, telefon emulat).
 
 Rulare: python3 tests/test_sarbatori.py http://127.0.0.1:8098 PAROLA_ADMIN
 Nu-l rula pe serverul de producție: creează participanți și date de test.
 """
-import asyncio, re
-from playwright.async_api import async_playwright
+import asyncio
+import re
 import sys
-B=(sys.argv[1] if len(sys.argv)>1 else 'http://127.0.0.1:8098').rstrip('/')
-PAROLA=sys.argv[2] if len(sys.argv)>2 else PAROLA
+
+from playwright.async_api import async_playwright
+
+B = (sys.argv[1] if len(sys.argv) > 1 else 'http://127.0.0.1:8098').rstrip('/')
+PAROLA = sys.argv[2] if len(sys.argv) > 2 else 'admin-test-123'
+rez = []
+
+
+def check(nume, ok, detaliu=''):
+    rez.append(ok)
+    print(('OK   ' if ok else 'EȘEC ') + nume + (f'  [{detaliu}]' if detaliu and not ok else ''))
+
+
 async def main():
     async with async_playwright() as p:
-        br=await p.chromium.launch(); errs=[]
-        a=await (await br.new_context(viewport={'width':1200,'height':900})).new_page()
-        await a.goto(B+'/admin/index.php'); await a.fill('input[name=parola]','admin-test-123'); await a.click('text=Intră')
-        if await a.locator('text=Aplică migrațiile').count(): await a.click('text=Aplică migrațiile')
-        cfg_ok = await a.locator('text=app.config.json e în regulă').count()
-        print('config valid în panou:', bool(cfg_ok))
-        if not cfg_ok: print(await a.inner_text('main'))
-        await a.goto(B+'/admin/index.php?p=participanti'); await a.fill('input[name=numar]','2'); await a.fill('input[name=grup]','autoetnografie'); await a.click('text=Generează coduri')
-        codes=re.findall(r'[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}', await a.inner_text('main')); code=codes[0]
-        c=await br.new_context(viewport={'width':390,'height':844},is_mobile=True,has_touch=True,locale='ro-RO')
-        pg=await c.new_page(); pg.on('pageerror',lambda e:errs.append(str(e))); pg.on('console',lambda m: errs.append(m.text) if m.type=='error' else None)
-        await pg.goto(B+'/'); await pg.fill('#cod',code); await pg.click('text=Intră')
-        await pg.wait_for_selector('#acord'); await pg.screenshot(path='/tmp/s1.png',full_page=True)
-        await pg.check('#acord'); await pg.click('text=Continui'); await pg.wait_for_selector('.tip-nou')
-        await pg.wait_for_timeout(500); await pg.screenshot(path='/tmp/s2.png',full_page=True)
-        # masa: show_if ascuns la început
+        br = await p.chromium.launch()
+        erori = []
+        a = await (await br.new_context(viewport={'width': 1200, 'height': 900})).new_page()
+        await a.goto(B + '/admin/index.php')
+        await a.fill('input[name=parola]', PAROLA)
+        await a.click('text=Intră')
+        if await a.locator('text=Aplică migrațiile').count():
+            await a.click('text=Aplică migrațiile')
+        check('panou: app.config.json valid', await a.locator('text=app.config.json e în regulă').count() > 0)
+        await a.goto(B + '/admin/index.php?p=participanti')
+        await a.fill('input[name=numar]', '1')
+        await a.fill('input[name=grup]', 'test')
+        await a.click('text=Generează coduri')
+        coduri = re.findall(r'\b[A-Z0-9]{3}-[A-Z0-9]{3}\b', await a.inner_text('main'))
+        check('cod de participant scurt (6 caractere)', len(coduri) == 1, str(coduri))
+
+        c = await br.new_context(viewport={'width': 390, 'height': 844}, is_mobile=True, has_touch=True, locale='ro-RO')
+        pg = await c.new_page()
+        pg.on('pageerror', lambda e: erori.append(str(e)))
+        await pg.goto(B + '/')
+        await pg.fill('#cod', coduri[0].lower())
+        await pg.click('text=Intră')
+        await pg.wait_for_selector('#acord')
+        await pg.check('#acord')
+        await pg.click('text=Continui')
+        await pg.wait_for_selector('.tip-nou')
+        await pg.wait_for_timeout(400)
+        etichete = await pg.eval_on_selector_all('.tip-nou strong', 'e=>e.map(x=>x.textContent)')
+        check('ordinea: Pregătiri, Descrie o masă, Am văzut online, Seara', etichete == ['Pregătiri', 'Descrie o masă', 'Am văzut online', 'Seara, pe scurt'], str(etichete))
+        check('memento și profil pe ecranul principal', await pg.locator('.memento').count() == 1 and await pg.locator('.profil-card').count() == 1)
+        await pg.screenshot(path='/tmp/t_acasa.png', full_page=True)
+
+        # Masa: ocazia propusă după dată, alcool condiționat, opțiuni exclusive
+        await pg.click('.tip-nou >> nth=1')
+        bifat = await pg.eval_on_selector('[data-field=ocazia]', 'e=>[...e.querySelectorAll("input")].findIndex(i=>i.checked)')
+        check('ocazia e propusă după dată', bifat >= 0, str(bifat))
+        check('textele au cel puțin 2 rânduri', await pg.eval_on_selector_all('#app input:not([type]), #app input[type=text]', 'e=>e.length') == 0)
+        check('întrebările despre alcool sunt ascunse la început', await pg.locator('[data-field=alcool_loc]').is_hidden())
+        await pg.click('[data-field=moment] >> text=Cină')
+        await pg.fill('#f_localitate', 'Brașov')
+        await pg.click('[data-field=unde] >> text=La hotel, pensiune sau cabană')
+        await pg.click('[data-field=gatit] >> text=Gazdele (pensiune, prieteni)')
+        await pg.fill('#f_feluri', 'Ciorbă de burtă, sarmale, cozonac cu nucă.')
+        await pg.click('[data-field=bauturi] >> text=Vin fiert')
+        check('alcoolul deschide întrebările lui', await pg.locator('[data-field=alcool_loc]').is_visible())
+        await pg.click('[data-field=alcool_loc] >> text=Doar pentru un toast')
+        await pg.click('[data-field=in_timpul] >> text=Am discutat')
+        await pg.click('[data-field=in_timpul] >> text=Doar am mâncat')
+        sel = await pg.eval_on_selector_all('[data-field=in_timpul] input:checked', 'e=>e.length')
+        check('„Doar am mâncat” le debifează pe celelalte', sel == 1, str(sel))
+        await pg.click('[data-field=emotii] >> text=Bucurie')
+        await pg.click('[data-field=emotii] >> text=Nostalgie')
+        await pg.screenshot(path='/tmp/t_masa.png', full_page=True)
+        await pg.click('#app form > button:last-of-type')
+        await pg.wait_for_selector('.tip-nou')
+        fulgi = await pg.locator('.fulg').count()
+        check('ninsoarea apare după salvare', fulgi > 0, str(fulgi))
+        await pg.wait_for_timeout(500)
+
+        # Seara și pregătirile
+        await pg.click('.tip-nou >> nth=3')
+        await pg.click('[data-field=ziua] .puncte label >> nth=3')
+        await pg.fill('#f_cel_mai_bun', 'Sarmalele mamei')
+        await pg.click('#app form > button:last-of-type')
+        await pg.wait_for_selector('.tip-nou')
         await pg.click('.tip-nou >> nth=0')
-        hidden0=await pg.locator('[data-field=ce_s_a_schimbat]').is_hidden()
-        await pg.click('text="Crăciunul"'); await pg.click('text=La părinți sau la socri'); await pg.fill('#f_cati','9')
-        await pg.click('text=Mama sau soacra'); await pg.click('text=Fiecare a adus ceva')
-        await pg.fill('#f_feluri','Sarmale cu mămăligă, cozonac, salată de boeuf, friptură de porc, țuică.')
-        await pg.click('text=Puțin diferită')
-        shown=await pg.locator('[data-field=ce_s_a_schimbat]').is_visible()
-        await pg.fill('#f_ce_s_a_schimbat','Anul ăsta a gătit și fratele meu, prima dată.')
-        await pg.click('text=Bucuria de a fi împreună'); await pg.click('text=Nostalgie')
-        await pg.screenshot(path='/tmp/s3.png',full_page=True)
-        await pg.click('text=Salvează'); await pg.wait_for_selector('.tip-nou'); await pg.wait_for_timeout(600)
-        # online: azi nimic → fără alte câmpuri
-        await pg.click('.tip-nou >> nth=2')
-        h1=await pg.locator('[data-field=platforma]').is_hidden()
-        await pg.click('text=Da, ceva mi-a atras atenția'); v1=await pg.locator('[data-field=platforma]').is_visible()
-        await pg.click('text=Azi nimic'); h2=await pg.locator('[data-field=platforma]').is_hidden()
-        await pg.screenshot(path='/tmp/s4.png',full_page=True)
-        await pg.click('text=Salvează'); await pg.wait_for_selector('.tip-nou'); await pg.wait_for_timeout(600)
-        # notează acum
-        await pg.click('.tip-nou >> nth=1'); await pg.click('text=Pregătiri sau gătit'); await pg.fill('#f_text','Am pus aluatul de cozonac la crescut.'); await pg.click('text=Salvează'); await pg.wait_for_selector('.tip-nou'); await pg.wait_for_timeout(800)
-        await pg.screenshot(path='/tmp/s5.png',full_page=True)
-        dict_btn=await pg.evaluate("!!(window.SpeechRecognition||window.webkitSpeechRecognition)")
-        print('show_if ascuns→vizibil:',hidden0,shown,'| online ascuns/vizibil/ascuns:',h1,v1,h2,'| dictare disponibilă în Chromium de test:',dict_btn)
-        csv=(await (await a.request.get(B+'/admin/index.php?p=export&tip=masa&format=csv')).body()).decode('utf-8-sig')
-        print('CSV masa:\n',csv[:600])
-        csv2=(await (await a.request.get(B+'/admin/index.php?p=export&tip=online&format=csv')).body()).decode('utf-8-sig')
-        print('CSV online:\n',csv2[:300])
-        print('erori:',[e for e in errs if 'fonts' not in e])
+        await pg.click('[data-field=ce] >> text=Copt (cozonac, prăjituri)')
+        await pg.click('#app form > button:last-of-type')
+        await pg.wait_for_selector('.tip-nou')
+        await pg.wait_for_timeout(800)
+
+        # Profilul
+        await pg.click('.profil-card')
+        txt = await pg.inner_text('#app')
+        check('profilul arată masa, localitatea, emoțiile și felul zilei', all(x in txt for x in ['Mese descrise', 'Brașov', 'Bucurie', 'Sarmalele mamei']), txt[:300])
+        await pg.screenshot(path='/tmp/t_profil.png', full_page=True)
+
+        csv = (await (await a.request.get(B + '/admin/index.php?p=export&tip=masa&format=csv')).body()).decode('utf-8-sig')
+        check('exportul are coloanele noi', all(x in csv.splitlines()[0] for x in ['localitate', 'bauturi_vin_fiert', 'alcool_loc', 'emotii_nostalgie']))
+        check('fără erori în pagină', not erori, str(erori))
         await br.close()
+    print(f'\n{sum(rez)}/{len(rez)} verificări trecute.')
+    sys.exit(0 if all(rez) else 1)
+
 asyncio.run(main())

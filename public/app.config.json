@@ -2,7 +2,7 @@
   "app": {
     "slug": "sarbatori",
     "name": "Mesele de sărbători",
-    "intro": "Un jurnal despre mesele de Crăciun, Revelion și Bobotează: ce se gătește, cine se adună la masă și ce înseamnă aceste mese pentru tine.",
+    "intro": "Un jurnal despre mesele din vacanța de iarnă: ce se pregătește, ce se mănâncă și se bea, cine se adună la masă și ce simți.",
     "add_label": "Ce vrei să notezi?",
     "period": {
       "start": "2026-12-22",
@@ -10,21 +10,128 @@
     }
   },
   "auth": {
-    "mode": "code"
+    "mode": "code",
+    "code_length": 6
+  },
+  "reminder": {
+    "time": "20:00",
+    "title": "Mesele de sărbători",
+    "text": "Un minut pentru jurnalul de azi: o masă, pregătirile sau seara, pe scurt.",
+    "button": "Pune în calendar un memento zilnic, la ora 20"
   },
   "consent": {
-    "version": "1",
+    "version": "2",
     "title": "Înainte să începi",
-    "text": "Acest jurnal face parte din cercetarea doctorală a lui Paul Acatrini, la Universitatea din București, despre mesele de sărbători și ce spun ele despre familie, tradiție și schimbare.\n\nÎntre 22 decembrie și 7 ianuarie notezi, când ai chef, mesele de sărbătoare la care participi, momente din pregătiri și lucruri despre mâncare pe care le vezi online. Nu există o sarcină zilnică obligatorie. O masă se notează în 3–4 minute.\n\nPoți adăuga fotografii cu masa și mâncarea. Te rugăm să nu fotografiezi fețe sau alte persoane. Poți răspunde și vorbind: telefonul transformă vorbirea în text, iar în jurnal se păstrează doar textul, nu înregistrarea. Transcrierea o face serviciul de dictare al telefonului (Google sau Apple).\n\nDatele stau pe un server din România și sunt folosite doar pentru această cercetare. În jurnal apari sub un pseudonim (de exemplu P0012). În teză și în publicații, citatele și fotografiile apar fără nimic care să te identifice.\n\nParticiparea e voluntară. Poți retrage acordul oricând din „Datele mele”, de unde poți și descărca sau șterge definitiv tot ce ai trimis.\n\nPentru întrebări: Paul Acatrini, cpacatrini@gmail.com.",
+    "text": "Acest jurnal face parte din cercetarea doctorală a lui Paul Acatrini, la Universitatea din București, despre mesele din vacanța de iarnă și ce spun ele despre familie, tradiție și felul în care ne raportăm la mâncare.\n\nÎntre 22 decembrie și 7 ianuarie notezi, când ai chef, pregătirile, mesele (cele de sărbătoare și cele din zilele obișnuite de vacanță), lucruri despre mâncare pe care le vezi online și, seara, câteva rânduri despre ziua de azi. Nu există o sarcină zilnică obligatorie. O masă se descrie în 4–5 minute.\n\nVei fi întrebat(ă) și despre localitate, despre băuturi (inclusiv alcool) și despre emoțiile de la masă. Poți sări peste orice întrebare care nu e marcată cu *.\n\nPoți adăuga fotografii cu masa și mâncarea. Te rugăm să nu fotografiezi fețe sau alte persoane. Poți răspunde și vorbind: telefonul transformă vorbirea în text, iar în jurnal se păstrează doar textul, nu înregistrarea. Transcrierea o face serviciul de dictare al telefonului (Google sau Apple).\n\nDatele stau pe un server din România și sunt folosite doar pentru această cercetare. În jurnal apari sub un pseudonim (de exemplu P0012). În teză și în publicații, citatele și fotografiile apar fără nimic care să te identifice.\n\nParticiparea e voluntară. Poți retrage acordul oricând din „Datele mele”, de unde poți și descărca sau șterge definitiv tot ce ai trimis.\n\nPentru întrebări: Paul Acatrini, cpacatrini@gmail.com.",
     "checkbox_label": "Am citit informațiile de mai sus, am peste 18 ani și sunt de acord să particip."
   },
   "entry_types": [
     {
+      "id": "pregatiri",
+      "label": "Pregătiri",
+      "icon": "🛒",
+      "description": "cumpărături, gătit, copt, aranjatul mesei, cadouri cu mâncare",
+      "intro": "Notează pe loc, cât se întâmplă: o fotografie și câteva cuvinte spuse sau scrise.",
+      "count_label": [
+        "pregătire",
+        "pregătiri"
+      ],
+      "thanks": "Am notat pregătirea!",
+      "fields": [
+        {
+          "id": "ce",
+          "label": "Ce pregătești?",
+          "type": "choice",
+          "required": true,
+          "options": [
+            {
+              "value": 1,
+              "label": "Cumpărături"
+            },
+            {
+              "value": 2,
+              "label": "Gătit"
+            },
+            {
+              "value": 3,
+              "label": "Copt (cozonac, prăjituri)"
+            },
+            {
+              "value": 4,
+              "label": "Aranjatul mesei"
+            },
+            {
+              "value": 5,
+              "label": "Cadouri cu mâncare"
+            },
+            {
+              "value": 6,
+              "label": "Pregătiri tradiționale (tăiatul porcului, afumat, murături)"
+            },
+            {
+              "value": 7,
+              "label": "O discuție despre ce se pregătește"
+            },
+            {
+              "value": 8,
+              "label": "Altceva"
+            }
+          ]
+        },
+        {
+          "id": "cu_cine",
+          "label": "Cu cine?",
+          "type": "multi",
+          "options": [
+            {
+              "value": "singur",
+              "label": "Singur(ă)",
+              "exclusive": true
+            },
+            {
+              "value": "partener",
+              "label": "Cu partenerul sau partenera"
+            },
+            {
+              "value": "copii",
+              "label": "Cu copiii"
+            },
+            {
+              "value": "parinti",
+              "label": "Cu părinții sau socrii"
+            },
+            {
+              "value": "altii",
+              "label": "Cu alte rude sau prieteni"
+            }
+          ]
+        },
+        {
+          "id": "foto",
+          "label": "Fotografie",
+          "type": "photo",
+          "max_photos": 3,
+          "button": "Fă o fotografie"
+        },
+        {
+          "id": "text",
+          "label": "Ce se întâmplă?",
+          "type": "longtext",
+          "rows": 3,
+          "voice": true
+        }
+      ]
+    },
+    {
       "id": "masa",
-      "label": "O masă de sărbătoare",
+      "label": "Descrie o masă",
       "icon": "🍽️",
-      "description": "Ajun, Crăciun, Revelion, Anul Nou, Bobotează…",
-      "intro": "Completează după masă, cât îți e proaspătă în minte. Durează 3–4 minute. Doar întrebările cu * sunt obligatorii.",
+      "description": "o masă de sărbătoare sau una dintr-o zi obișnuită de vacanță",
+      "intro": "Completează după masă, cât îți e proaspătă în minte. Durează 4–5 minute; doar întrebările cu * sunt obligatorii.",
+      "count_label": [
+        "masă",
+        "mese"
+      ],
       "thanks": "Mulțumim! Masa a fost salvată.",
       "fields": [
         {
@@ -32,6 +139,17 @@
           "label": "Ce masă a fost?",
           "type": "choice",
           "required": true,
+          "default_by_date": {
+            "12-24": 1,
+            "12-25": 2,
+            "12-26": 3,
+            "12-31": 4,
+            "01-01": 5,
+            "01-06": 6,
+            "01-07": 7,
+            "*": 8
+          },
+          "default_hint": "Am ales după data de azi. Schimbă dacă e altfel.",
           "options": [
             {
               "value": 1,
@@ -55,11 +173,47 @@
             },
             {
               "value": 6,
-              "label": "Boboteaza sau Sfântul Ion"
+              "label": "Ajunul Bobotezei sau Boboteaza"
             },
             {
               "value": 7,
-              "label": "Altă masă de sărbătoare"
+              "label": "Sfântul Ion"
+            },
+            {
+              "value": 8,
+              "label": "O zi obișnuită de vacanță"
+            },
+            {
+              "value": 9,
+              "label": "Altă ocazie (onomastică, vizită, petrecere)"
+            }
+          ]
+        },
+        {
+          "id": "moment",
+          "label": "Ce fel de masă?",
+          "type": "choice",
+          "required": true,
+          "options": [
+            {
+              "value": 1,
+              "label": "Mic dejun sau brunch"
+            },
+            {
+              "value": 2,
+              "label": "Prânz"
+            },
+            {
+              "value": 3,
+              "label": "Cină"
+            },
+            {
+              "value": 4,
+              "label": "Masă lungă, de-a lungul zilei"
+            },
+            {
+              "value": 5,
+              "label": "Masă de noapte sau petrecere"
             }
           ]
         },
@@ -68,6 +222,14 @@
           "label": "Când a avut loc?",
           "type": "datetime",
           "required": true
+        },
+        {
+          "id": "localitate",
+          "label": "În ce localitate?",
+          "type": "text",
+          "rows": 2,
+          "max_length": 120,
+          "placeholder": "de exemplu: Sibiu, sau satul Răchitoasa, județul Bacău"
         },
         {
           "id": "unde",
@@ -93,10 +255,14 @@
             },
             {
               "value": 5,
-              "label": "La restaurant"
+              "label": "La hotel, pensiune sau cabană"
             },
             {
               "value": 6,
+              "label": "La restaurant"
+            },
+            {
+              "value": 7,
               "label": "Altundeva"
             }
           ]
@@ -114,6 +280,11 @@
           "label": "Cine a fost la masă?",
           "type": "multi",
           "options": [
+            {
+              "value": "singur",
+              "label": "Am mâncat singur(ă)",
+              "exclusive": true
+            },
             {
               "value": "partener",
               "label": "Partenerul sau partenera"
@@ -141,6 +312,10 @@
             {
               "value": "prieteni",
               "label": "Prieteni"
+            },
+            {
+              "value": "necunoscuti",
+              "label": "Oameni pe care abia i-am cunoscut"
             }
           ]
         },
@@ -198,12 +373,43 @@
               "label": "Fiecare a adus ceva"
             },
             {
-              "value": "cumparat",
-              "label": "Cumpărat gata sau comandat"
+              "value": "gazde",
+              "label": "Gazdele (pensiune, prieteni)"
             },
             {
               "value": "restaurant",
-              "label": "Restaurantul"
+              "label": "Restaurantul sau livrarea"
+            }
+          ]
+        },
+        {
+          "id": "provenienta",
+          "label": "De unde a venit mâncarea?",
+          "type": "multi",
+          "options": [
+            {
+              "value": "acasa",
+              "label": "Gătită acasă, de la zero"
+            },
+            {
+              "value": "semi",
+              "label": "Semipreparate sau congelate"
+            },
+            {
+              "value": "gata",
+              "label": "Cumpărată gata făcută"
+            },
+            {
+              "value": "comandat",
+              "label": "Comandată sau de la restaurant"
+            },
+            {
+              "value": "tara",
+              "label": "Produse de la țară sau din gospodărie"
+            },
+            {
+              "value": "adusa",
+              "label": "Adusă de musafiri"
             }
           ]
         },
@@ -211,9 +417,10 @@
           "id": "feluri",
           "label": "Ce s-a mâncat? Spune sau scrie felurile, pe rând",
           "type": "longtext",
+          "rows": 3,
           "required": true,
           "voice": true,
-          "help": "De la aperitive la desert. Dacă vrei, și băuturile."
+          "help": "De la aperitive la desert."
         },
         {
           "id": "foto",
@@ -225,41 +432,251 @@
         },
         {
           "id": "nelipsit",
-          "label": "Ce fel nu lipsește niciodată de la masa asta? De ce?",
+          "label": "Ce fel nu lipsește niciodată de la o masă ca asta? De ce?",
           "type": "text",
+          "rows": 2,
           "voice": true
         },
         {
-          "id": "fata_de_alti_ani",
-          "label": "Față de alți ani, masa a fost…",
+          "id": "nou",
+          "label": "A fost ceva nou pe masă?",
           "type": "choice",
           "options": [
             {
               "value": 1,
-              "label": "La fel ca întotdeauna"
+              "label": "Nu, doar ce se face mereu"
             },
             {
               "value": 2,
-              "label": "Puțin diferită"
+              "label": "Da, unul-două feluri noi"
             },
             {
               "value": 3,
-              "label": "Foarte diferită"
+              "label": "Da, multe lucruri noi"
             }
           ]
         },
         {
-          "id": "ce_s_a_schimbat",
-          "label": "Ce s-a schimbat și de ce?",
-          "type": "longtext",
+          "id": "nou_ce",
+          "label": "Ce a fost nou?",
+          "type": "text",
+          "rows": 2,
           "voice": true,
           "show_if": {
-            "field": "fata_de_alti_ani",
+            "field": "nou",
             "in": [
               2,
               3
             ]
           }
+        },
+        {
+          "id": "nou_sursa",
+          "label": "De unde a venit ideea?",
+          "type": "multi",
+          "show_if": {
+            "field": "nou",
+            "in": [
+              2,
+              3
+            ]
+          },
+          "options": [
+            {
+              "value": "online",
+              "label": "O rețetă de pe internet sau rețele sociale"
+            },
+            {
+              "value": "cineva",
+              "label": "Recomandarea cuiva"
+            },
+            {
+              "value": "carte",
+              "label": "O carte de bucate sau o revistă"
+            },
+            {
+              "value": "restaurant",
+              "label": "De la un restaurant"
+            },
+            {
+              "value": "inventat",
+              "label": "Am improvizat"
+            }
+          ]
+        },
+        {
+          "id": "post",
+          "label": "S-a ținut seama de post?",
+          "type": "choice",
+          "options": [
+            {
+              "value": 1,
+              "label": "Da, a fost masă de post"
+            },
+            {
+              "value": 2,
+              "label": "Parțial: unii au ținut post"
+            },
+            {
+              "value": 3,
+              "label": "Nu"
+            }
+          ]
+        },
+        {
+          "id": "sanatate",
+          "label": "A contat ceva legat de sănătate sau dietă?",
+          "type": "multi",
+          "options": [
+            {
+              "value": "nu",
+              "label": "Nu prea",
+              "exclusive": true
+            },
+            {
+              "value": "restrictii",
+              "label": "Cineva a avut restricții (boală, alergie, dietă)"
+            },
+            {
+              "value": "usor",
+              "label": "Au fost și variante mai ușoare sau vegetariene"
+            },
+            {
+              "value": "moderat",
+              "label": "Am mâncat mai puțin din unele feluri"
+            },
+            {
+              "value": "discutat",
+              "label": "S-a discutat despre ce e sănătos"
+            }
+          ]
+        },
+        {
+          "id": "bauturi",
+          "label": "Ce s-a băut la masă?",
+          "type": "multi",
+          "options": [
+            {
+              "value": "apa",
+              "label": "Apă"
+            },
+            {
+              "value": "suc",
+              "label": "Sucuri, limonadă"
+            },
+            {
+              "value": "cafea_ceai",
+              "label": "Cafea sau ceai"
+            },
+            {
+              "value": "vin",
+              "label": "Vin"
+            },
+            {
+              "value": "vin_fiert",
+              "label": "Vin fiert"
+            },
+            {
+              "value": "bere",
+              "label": "Bere"
+            },
+            {
+              "value": "spumant",
+              "label": "Șampanie sau spumant"
+            },
+            {
+              "value": "tuica",
+              "label": "Țuică, pălincă, rachiu"
+            },
+            {
+              "value": "tarii",
+              "label": "Alte tării (whisky, vodcă, coniac)"
+            },
+            {
+              "value": "cocktail",
+              "label": "Cocktailuri"
+            },
+            {
+              "value": "lichior",
+              "label": "Lichioruri, vișinată"
+            }
+          ]
+        },
+        {
+          "id": "alcool_sursa",
+          "label": "De unde era băutura alcoolică?",
+          "type": "multi",
+          "show_if": {
+            "field": "bauturi",
+            "in": [
+              "vin",
+              "vin_fiert",
+              "bere",
+              "spumant",
+              "tuica",
+              "tarii",
+              "cocktail",
+              "lichior"
+            ]
+          },
+          "options": [
+            {
+              "value": "magazin",
+              "label": "Cumpărată din magazin"
+            },
+            {
+              "value": "casa",
+              "label": "Făcută în casă sau de rude"
+            },
+            {
+              "value": "cadou",
+              "label": "Primită cadou"
+            },
+            {
+              "value": "local",
+              "label": "De la restaurant sau local"
+            }
+          ]
+        },
+        {
+          "id": "alcool_loc",
+          "label": "Ce loc a avut alcoolul la masa asta?",
+          "type": "choice",
+          "show_if": {
+            "field": "bauturi",
+            "in": [
+              "vin",
+              "vin_fiert",
+              "bere",
+              "spumant",
+              "tuica",
+              "tarii",
+              "cocktail",
+              "lichior"
+            ]
+          },
+          "options": [
+            {
+              "value": 1,
+              "label": "Doar pentru un toast"
+            },
+            {
+              "value": 2,
+              "label": "A însoțit mâncarea, cu măsură"
+            },
+            {
+              "value": 3,
+              "label": "A fost important: toasturi, „încă un pahar”"
+            },
+            {
+              "value": 4,
+              "label": "S-a băut mult"
+            },
+            {
+              "value": 5,
+              "label": "Unii au băut, alții deloc"
+            }
+          ]
         },
         {
           "id": "in_timpul",
@@ -291,93 +708,72 @@
               "label": "Am ascultat muzică"
             },
             {
+              "value": "dansat",
+              "label": "Am dansat"
+            },
+            {
               "value": "doar",
-              "label": "Doar am mâncat"
+              "label": "Doar am mâncat",
+              "exclusive": true
             }
           ]
         },
         {
-          "id": "insemnat",
-          "label": "Ce a însemnat masa asta pentru tine?",
+          "id": "emotii",
+          "label": "Ce emoții ai simțit la această masă?",
           "type": "multi",
           "options": [
             {
-              "value": "impreuna",
-              "label": "Bucuria de a fi împreună"
+              "value": "bucurie",
+              "label": "Bucurie"
             },
             {
-              "value": "grija",
-              "label": "Grijă pentru ceilalți"
+              "value": "liniste",
+              "label": "Liniște"
             },
             {
-              "value": "placere",
-              "label": "Plăcere"
+              "value": "recunostinta",
+              "label": "Recunoștință"
             },
             {
               "value": "nostalgie",
               "label": "Nostalgie"
             },
             {
-              "value": "obligatie",
-              "label": "Obligație"
+              "value": "apropiere",
+              "label": "Apropiere"
+            },
+            {
+              "value": "mandrie",
+              "label": "Mândrie"
+            },
+            {
+              "value": "plictiseala",
+              "label": "Plictiseală"
             },
             {
               "value": "oboseala",
               "label": "Oboseală"
             },
             {
+              "value": "stres",
+              "label": "Stres"
+            },
+            {
+              "value": "tensiune",
+              "label": "Tensiune"
+            },
+            {
+              "value": "tristete",
+              "label": "Tristețe"
+            },
+            {
               "value": "vinovatie",
-              "label": "Motiv de vinovăție"
+              "label": "Vinovăție"
             },
             {
-              "value": "mandrie",
-              "label": "Motiv de mândrie"
-            },
-            {
-              "value": "suparare",
-              "label": "Supărare"
-            },
-            {
-              "value": "liniste",
-              "label": "Moment de liniște"
-            },
-            {
-              "value": "hrana",
-              "label": "Doar hrană"
-            }
-          ]
-        },
-        {
-          "id": "imbelsugare",
-          "label": "Cât de îmbelșugată a fost masa, față de o masă obișnuită?",
-          "type": "scale",
-          "min": 1,
-          "max": 5,
-          "scale_labels": {
-            "1": "Ca de obicei",
-            "5": "Mult peste"
-          }
-        },
-        {
-          "id": "resturi",
-          "label": "Ce se întâmplă cu ce a rămas?",
-          "type": "choice",
-          "options": [
-            {
-              "value": 1,
-              "label": "S-a mâncat aproape tot"
-            },
-            {
-              "value": 2,
-              "label": "Mâncăm resturile în zilele următoare"
-            },
-            {
-              "value": 3,
-              "label": "Le-am împărțit cu alții"
-            },
-            {
-              "value": 4,
-              "label": "O parte se va arunca"
+              "value": "iritare",
+              "label": "Iritare"
             }
           ]
         },
@@ -385,71 +781,10 @@
           "id": "poveste",
           "label": "Ceva ce vrei să povestești despre masa asta?",
           "type": "longtext",
+          "rows": 3,
           "voice": true,
           "help": "Un moment, o discuție, o tensiune, o surpriză."
         }
-      ],
-      "count_label": [
-        "masă de sărbătoare",
-        "mese de sărbătoare"
-      ]
-    },
-    {
-      "id": "acum",
-      "label": "Notează acum",
-      "icon": "📝",
-      "description": "cumpărături, pregătiri, gătit, cadouri cu mâncare",
-      "intro": "Nu aștepta să se termine ziua. Când se întâmplă ceva legat de mâncarea de sărbători, notează pe loc: o fotografie, câteva cuvinte spuse sau scrise.",
-      "fields": [
-        {
-          "id": "ce",
-          "label": "Ce e?",
-          "type": "choice",
-          "required": true,
-          "options": [
-            {
-              "value": 1,
-              "label": "Cumpărături"
-            },
-            {
-              "value": 2,
-              "label": "Pregătiri sau gătit"
-            },
-            {
-              "value": 3,
-              "label": "Cadouri cu mâncare"
-            },
-            {
-              "value": 4,
-              "label": "Resturi după masă"
-            },
-            {
-              "value": 5,
-              "label": "O discuție despre mâncare"
-            },
-            {
-              "value": 6,
-              "label": "Altceva"
-            }
-          ]
-        },
-        {
-          "id": "foto",
-          "label": "Fotografie",
-          "type": "photo",
-          "max_photos": 3,
-          "button": "Fă o fotografie"
-        },
-        {
-          "id": "text",
-          "label": "Ce se întâmplă?",
-          "type": "longtext",
-          "voice": true
-        }
-      ],
-      "count_label": [
-        "notiță",
-        "notițe"
       ]
     },
     {
@@ -457,6 +792,10 @@
       "label": "Am văzut online",
       "icon": "📱",
       "description": "rețete, reclame, postări despre mâncarea de sărbători",
+      "count_label": [
+        "notiță despre online",
+        "notițe despre online"
+      ],
       "fields": [
         {
           "id": "vazut",
@@ -519,6 +858,7 @@
           "id": "link",
           "label": "Linkul, dacă îl ai",
           "type": "text",
+          "rows": 2,
           "placeholder": "https://…",
           "show_if": {
             "field": "vazut",
@@ -615,6 +955,7 @@
           "id": "de_ce",
           "label": "De ce ți-a rămas în minte?",
           "type": "text",
+          "rows": 2,
           "voice": true,
           "show_if": {
             "field": "vazut",
@@ -623,76 +964,116 @@
             ]
           }
         }
-      ],
-      "count_label": [
-        "notiță despre online",
-        "notițe despre online"
       ]
     },
     {
-      "id": "reteta",
-      "label": "Rețeta familiei",
-      "icon": "📖",
-      "description": "o rețetă cu poveste, dacă ai chef",
+      "id": "seara",
+      "label": "Seara, pe scurt",
+      "icon": "🌙",
+      "description": "un minut: cum a fost ziua, la mâncare",
+      "count_label": [
+        "seară",
+        "seri"
+      ],
+      "thanks": "Noapte bună!",
       "fields": [
         {
-          "id": "nume",
-          "label": "Ce fel de mâncare?",
-          "type": "text",
+          "id": "ziua",
+          "label": "Cum a fost ziua de azi, la mâncare?",
+          "type": "scale",
           "required": true,
+          "min": 1,
+          "max": 5,
+          "scale_labels": {
+            "1": "Grea",
+            "5": "Foarte bună"
+          }
+        },
+        {
+          "id": "cel_mai_bun",
+          "label": "Felul zilei: cel mai bun lucru mâncat azi",
+          "type": "text",
+          "rows": 2,
           "voice": true
         },
         {
-          "id": "de_la",
-          "label": "De la cine vine rețeta?",
-          "type": "choice",
-          "options": [
-            {
-              "value": 1,
-              "label": "De la mama"
-            },
-            {
-              "value": 2,
-              "label": "De la bunica"
-            },
-            {
-              "value": 3,
-              "label": "De la soacră"
-            },
-            {
-              "value": 4,
-              "label": "De pe internet"
-            },
-            {
-              "value": 5,
-              "label": "Am inventat-o eu"
-            },
-            {
-              "value": 6,
-              "label": "De la altcineva"
-            }
-          ]
+          "id": "nu_a_placut",
+          "label": "Și ceva ce nu ți-a plăcut?",
+          "type": "text",
+          "rows": 2,
+          "voice": true
         },
         {
-          "id": "poveste",
-          "label": "Povestea ei",
+          "id": "gand",
+          "label": "Un gând despre ziua de azi",
           "type": "longtext",
+          "rows": 3,
           "voice": true,
-          "help": "De când se face, cine o face, ce s-a schimbat în ea, ce înseamnă pentru familie."
-        },
-        {
-          "id": "foto",
-          "label": "Fotografie",
-          "type": "photo",
-          "max_photos": 2
+          "help": "Ce ai observat, ce te-a surprins, ce ți-a lipsit."
         }
-      ],
-      "count_label": [
-        "rețetă de familie",
-        "rețete de familie"
       ]
     }
   ],
+  "profile": {
+    "title": "Profilul tău de sărbători",
+    "subtitle": "Se construiește din ce notezi: mese, locuri, feluri, emoții.",
+    "draft_text": "Profilul se completează pe măsură ce notezi. Aici e versiunea de până acum; cea finală se deschide pe 7 ianuarie.",
+    "final_text": "Așa au arătat sărbătorile tale, din ce ai notat. Mulțumim că ai ținut jurnalul!",
+    "items": [
+      {
+        "kind": "count",
+        "type": "masa",
+        "label": "Mese descrise"
+      },
+      {
+        "kind": "top",
+        "field": "masa.ocazia",
+        "label": "Ocaziile",
+        "n": 6
+      },
+      {
+        "kind": "list",
+        "field": "masa.localitate",
+        "label": "Unde te-au purtat sărbătorile",
+        "n": 10
+      },
+      {
+        "kind": "top",
+        "field": "masa.cine",
+        "label": "Cu cine ai stat cel mai des la masă",
+        "n": 5
+      },
+      {
+        "kind": "top",
+        "field": "masa.emotii",
+        "label": "Emoțiile tale de la masă",
+        "n": 5
+      },
+      {
+        "kind": "list",
+        "field": "masa.nelipsit",
+        "label": "Ce nu lipsește niciodată",
+        "n": 8
+      },
+      {
+        "kind": "top",
+        "field": "masa.bauturi",
+        "label": "Ce s-a băut",
+        "n": 5
+      },
+      {
+        "kind": "avg",
+        "field": "seara.ziua",
+        "label": "Cum au fost zilele, la mâncare"
+      },
+      {
+        "kind": "list",
+        "field": "seara.cel_mai_bun",
+        "label": "Felurile zilelor",
+        "n": 10
+      }
+    ]
+  },
   "ai": {
     "enabled": false
   }

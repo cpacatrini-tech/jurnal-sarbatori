@@ -1,0 +1,130 @@
+/* Tema „Sărbători de iarnă”: brad, roșu de glob, auriu, ninsoare discretă.
+   Suprascrie doar aspectul; logica rămâne cea din app.js. */
+:root {
+  --principal: #1f5a43;
+  --accent: #c0392b;
+  --auriu: #d9a441;
+  --text: #22302a;
+  --gri: #5f6b64;
+  --fond: #fbf7ef;
+  --card: #fff;
+  --linie: #e8dfcf;
+  --raza: 20px;
+}
+
+body {
+  font-family: "Nunito", "Trebuchet MS", system-ui, sans-serif;
+  background-color: var(--fond);
+  /* fulgi foarte discreți, desenați din CSS */
+  background-image:
+    radial-gradient(circle at 20% 30%, rgba(31, 90, 67, .07) 0 2px, transparent 3px),
+    radial-gradient(circle at 70% 60%, rgba(217, 164, 65, .12) 0 2px, transparent 3px),
+    radial-gradient(circle at 45% 85%, rgba(192, 57, 43, .06) 0 1.5px, transparent 2.5px);
+  background-size: 90px 90px, 130px 130px, 70px 70px;
+}
+
+/* Bara de sus, ca o ghirlandă */
+.bara-sus { background: var(--fond); }
+.bara-sus h1 { font-size: 23px; font-weight: 800; color: var(--principal); letter-spacing: -.01em; }
+.bara-sus h1::before { content: "❄ "; color: var(--auriu); }
+
+/* Cardul perioadei: brad, cu bară ca un baston de bomboane */
+.perioada {
+  background: linear-gradient(160deg, #1f5a43, #17473a);
+  border: 2px solid var(--auriu);
+  box-shadow: 0 10px 24px rgba(31, 90, 67, .25);
+  position: relative; overflow: hidden;
+}
+.perioada::after {
+  content: "✦ ❄ ✦"; position: absolute; right: 12px; top: 8px; color: var(--auriu); opacity: .7; font-size: 14px; letter-spacing: 4px;
+}
+.perioada strong { font-size: 19px; }
+.bara-progres { height: 12px; background: rgba(255, 255, 255, .2); border-radius: 6px; }
+.bara-progres i {
+  background: repeating-linear-gradient(-45deg, #fff 0 8px, #e74c3c 8px 16px);
+  border-radius: 6px; animation: bomboana 2.5s linear infinite;
+  background-size: 22.6px 22.6px;
+}
+@keyframes bomboana { to { background-position: 22.6px 0; } }
+
+/* Butoanele principale: carduri cu iconiță în cerc colorat, care sar puțin la apăsare */
+.tip-nou {
+  border: 2px solid var(--linie); border-radius: 22px; padding: 14px 16px; gap: 14px;
+  box-shadow: 0 4px 0 var(--linie); transition: transform .12s, box-shadow .12s, border-color .2s;
+}
+.tip-nou:hover { border-color: var(--auriu); }
+.tip-nou:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--linie); }
+.tip-nou .icon {
+  font-size: 26px; width: 52px; height: 52px; flex: none; border-radius: 50%;
+  display: grid; place-items: center; background: #fdf1dc; border: 2px dashed var(--auriu);
+}
+.noi .tip-nou:nth-of-type(2) .icon { background: #fbe4e1; border-color: var(--accent); }
+.noi .tip-nou:nth-of-type(3) .icon { background: #e3efe9; border-color: var(--principal); }
+.noi .tip-nou:nth-of-type(4) .icon { background: #ece7f7; border-color: #7b61b5; }
+.tip-nou strong { font-size: 18px; }
+
+/* Butoane: rotunjite, cu „apăsare” */
+button, .buton { border-radius: 16px; font-weight: 800; transition: transform .1s, filter .15s; }
+button:active, .buton:active { transform: scale(.97); }
+.formular > button:last-child, form > button:last-of-type {
+  background: var(--accent); border: 2px solid var(--auriu); box-shadow: 0 5px 0 #8e281e; font-size: 18px;
+}
+.formular > button:last-child:active { transform: translateY(4px); box-shadow: 0 1px 0 #8e281e; }
+button.secundar, .buton.secundar { border-radius: 16px; border-width: 2px; }
+
+/* Profilul: un card auriu, ca un cadou */
+.profil-card {
+  background: linear-gradient(135deg, var(--accent), #a52f24); border: 2px solid var(--auriu);
+  box-shadow: 0 5px 0 #8e281e; position: relative; padding-right: 56px;
+}
+.profil-card::after { content: "🎁"; position: absolute; right: 14px; top: 50%; transform: translateY(-50%); font-size: 28px; animation: legana 3s ease-in-out infinite; }
+@keyframes legana { 50% { transform: translateY(-50%) rotate(-8deg); } }
+
+/* Câmpurile formularului: carduri care apar ușor */
+.formular .camp { border-radius: 20px; border-width: 2px; animation: apare .25s ease-out; }
+@keyframes apare { from { opacity: 0; transform: translateY(6px); } }
+.camp.lipsa { border-color: var(--accent); animation: tremura .3s; }
+@keyframes tremura { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+.eticheta { font-size: 17px; }
+input, textarea { border-radius: 14px; border-width: 2px; background: #fffdf8; }
+input:focus, textarea:focus { outline: none; border-color: var(--auriu); box-shadow: 0 0 0 4px rgba(217, 164, 65, .25); }
+
+/* Variantele de răspuns ca „globuri”: butoane rotunde care se aprind la atingere */
+.optiuni { display: flex; flex-wrap: wrap; gap: 8px; }
+.optiuni legend, .optiuni .ajutor { flex-basis: 100%; }
+.optiune {
+  position: relative; border: 2px solid var(--linie); border-radius: 999px; padding: 9px 16px;
+  min-height: 44px; margin: 0; background: #fff; font-weight: 600; cursor: pointer;
+  transition: background .15s, border-color .15s, color .15s, transform .1s;
+}
+.optiune:first-of-type { border-top: 2px solid var(--linie); }
+.optiune:active { transform: scale(.95); }
+.optiune input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.optiune:has(input:checked) { background: var(--principal); border-color: var(--principal); color: #fff; animation: pop .25s; }
+.optiune:has(input:checked)::before { content: "✓ "; color: var(--auriu); font-weight: 900; }
+.optiune:has(input:focus-visible) { outline: 3px solid var(--auriu); outline-offset: 2px; }
+@keyframes pop { 50% { transform: scale(1.08); } }
+
+/* Scala ca un șir de globuri de brad */
+.puncte span { border-radius: 50%; width: 52px; height: 52px; margin: 0 auto; border-width: 2px; font-size: 18px; }
+.puncte input:checked + span { background: var(--accent); border-color: var(--auriu); animation: pop .25s; }
+
+/* Butonul de dictare, ca un mic microfon roșu */
+button.dicteaza { border-radius: 999px; border-color: var(--accent); color: var(--accent); }
+button.dicteaza.activ { animation: puls 1s infinite; }
+@keyframes puls { 50% { box-shadow: 0 0 0 8px rgba(192, 57, 43, .18); } }
+
+/* Lista de înregistrări */
+.lista li { border-radius: 16px; border-width: 2px; }
+.lista .tip { color: var(--principal); }
+
+#toast { background: var(--principal); border: 2px solid var(--auriu); border-radius: 16px; font-weight: 700; }
+
+/* Ninsoarea de după salvare (o face theme.js) */
+.fulg { position: fixed; top: -24px; z-index: 50; pointer-events: none; color: #9cc9e6; animation: cade linear forwards; }
+@keyframes cade { to { transform: translate(var(--dx, 0), 110vh) rotate(360deg); opacity: .2; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .bara-progres i, .profil-card::after, button.dicteaza.activ, .fulg { animation: none !important; }
+  .fulg { display: none; }
+}

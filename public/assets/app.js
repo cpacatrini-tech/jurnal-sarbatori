@@ -36,6 +36,11 @@ function el(tag, attrs, ...kids) {
   return n;
 }
 
+/** Tema unei aplicații (assets/theme.js, opțional) poate asculta aceste evenimente. */
+function emit(name, detail) {
+  try { document.dispatchEvent(new CustomEvent('app:' + name, { detail })); } catch (e) { /* fără temă */ }
+}
+
 function screen(...kids) {
   root.replaceChildren(...kids.flat().filter((k) => k !== null && k !== undefined && k !== false));
   window.scrollTo(0, 0);
@@ -196,7 +201,9 @@ function showLogin() {
   if (S.cfg.app.intro) parts.push(el('p', { class: 'intro', text: S.cfg.app.intro }));
 
   if (mode === 'code' || mode === 'both') {
-    const input = el('input', { id: 'cod', autocomplete: 'one-time-code', autocapitalize: 'characters', placeholder: 'XXXX-XXXX-XXXX', required: true });
+    const len = Math.max(6, Math.min(16, Number((S.cfg.auth && S.cfg.auth.code_length) || 12)));
+    const sample = 'X'.repeat(len).match(new RegExp('.{1,' + (len <= 9 ? 3 : 4) + '}', 'g')).join('-');
+    const input = el('input', { id: 'cod', autocomplete: 'one-time-code', autocapitalize: 'characters', placeholder: sample, required: true });
     parts.push(el('form', {
       class: 'card', onsubmit: async (ev) => {
         ev.preventDefault(); err.textContent = '';
@@ -298,6 +305,71 @@ function periodCard(items) {
     el('small', { text: `${fmt(p.start)} – ${fmt(p.end)} · ${tally}` }));
 }
 
+// ---------- profilul participantului ----------
+// Se calculează în telefon, din înregistrările lui; nimic nou nu pleacă spre server.
+function profileTeaser() {
+  const p = S.cfg.profile, per = studyPeriod();
+  const n = [...queue(), ...S.entries].length;
+  if (per && per.day <= per.total) return `${p.subtitle || 'Se construiește din ce notezi.'} Versiunea finală, pe ${per.end.toLocaleDateString('ro-RO', { day: 'numeric', month: 'long' })}. Până acum: ${n} înregistrări.`;
+  return p.subtitle || 'Se construiește din ce notezi.';
+}
+
+function fieldDef(path) {
+  const [tid, fid] = path.split('.');
+  const t = entryTypeById(tid);
+  return { t, f: t && t.fields.find((x) => x.id === fid) };
+}
+
+function optLabel(f, v) {
+  const o = (f.options || []).find((x) => x.value === v);
+  return o ? o.label : (f.type === 'boolean' ? (v ? 'Da' : 'Nu') : String(v));
+}
+
+function profileItem(item, all) {
+  const box = el('section', { class: 'profil-item' }, el('h2', { text: item.label }));
+  if (item.kind === 'count') {
+    const n = all.filter((e) => e.type === item.type).length;
+    box.append(el('p', { class: 'mare', text: String(n) }), item.note ? el('small', { text: item.note }) : '');
+    return box;
+  }
+  const { t, f } = fieldDef(item.field);
+  if (!f) return null;
+  const vals = all.filter((e) => e.type === t.id).map((e) => e.data[f.id]).filter((v) => v !== undefined && v !== null && v !== '');
+  if (!vals.length) { box.append(el('p', { class: 'ajutor', text: 'Încă nimic aici.' })); return box; }
+  if (item.kind === 'top') {
+    const c = new Map();
+    vals.flat().forEach((v) => c.set(v, (c.get(v) || 0) + 1));
+    const top = [...c.entries()].sort((a, b) => b[1] - a[1]).slice(0, item.n || 5);
+    const max = top[0][1];
+    top.forEach(([v, n]) => {
+      const bar = el('i'); bar.style.width = Math.round(n / max * 100) + '%';
+      box.append(el('div', { class: 'profil-rand' }, el('span', { text: optLabel(f, v) }), el('span', { class: 'profil-bara' }, bar), el('b', { text: String(n) })));
+    });
+  } else if (item.kind === 'avg') {
+    const nums = vals.map(Number).filter((x) => !isNaN(x));
+    const avg = nums.reduce((a, b) => a + b, 0) / nums.length;
+    box.append(el('p', { class: 'mare', text: avg.toFixed(1).replace('.', ',') }), el('small', { text: `din ${f.max || 5}, în medie, din ${nums.length} ${nums.length === 1 ? 'răspuns' : 'răspunsuri'}` }));
+  } else {
+    const list = el('ul', { class: 'profil-lista' });
+    [...new Set(vals.flat().map((v) => String(v).trim()))].slice(0, item.n || 8).forEach((v) => list.append(el('li', { text: v })));
+    box.append(list);
+  }
+  return box;
+}
+
+function showProfile() {
+  S.view = 'profile';
+  const p = S.cfg.profile, per = studyPeriod();
+  const all = [...queue(), ...S.entries];
+  const final = !per || per.day > per.total;
+  screen(
+    header(p.title || 'Profilul tău', showHome),
+    el('p', { class: 'intro', text: final ? (p.final_text || 'Așa au arătat zilele tale, din ce ai notat.') : (p.draft_text || 'Profilul se completează pe măsură ce notezi. Aici e versiunea de până acum.') }),
+    ...(p.items || []).map((i) => profileItem(i, all)).filter(Boolean),
+    el('button', { class: 'secundar', text: 'Înapoi', onclick: showHome }),
+  );
+}
+
 async function showHome() {
   S.view = 'home';
   const pending = queue();
@@ -330,6 +402,10 @@ async function showHome() {
     header(S.cfg.app.name),
     card,
     el('section', { class: 'noi' }, el('h2', { text: S.cfg.app.add_label || 'Adaugă' }), buttons),
+    S.cfg.profile ? el('button', { class: 'profil-card', onclick: showProfile },
+      el('strong', { text: S.cfg.profile.title || 'Profilul tău' }),
+      el('small', { text: profileTeaser() })) : null,
+    S.cfg.reminder ? el('a', { class: 'buton secundar memento', href: API + 'reminder.ics' }, '🔔 ' + (S.cfg.reminder.button || 'Pune un memento zilnic în calendar')) : null,
     pending.length ? el('p', { class: 'atentie', text: `${pending.length} înregistrări așteaptă internetul ca să fie trimise.` }) : null,
     el('section', {}, el('h2', { text: 'Ultimele înregistrări' }), list),
     el('nav', { class: 'jos' },
@@ -381,11 +457,13 @@ function fieldInput(f) {
 
   switch (f.type) {
     case 'text': {
-      const i = el('input', { id, maxlength: String(f.max_length || 500), placeholder: f.placeholder || '' });
+      const i = (f.rows || 1) > 1
+        ? el('textarea', { id, rows: String(f.rows), maxlength: String(f.max_length || 500), placeholder: f.placeholder || '' })
+        : el('input', { id, maxlength: String(f.max_length || 500), placeholder: f.placeholder || '' });
       wrap.append(label, help || '', i, f.voice ? dictation(i) : ''); get = () => i.value.trim(); break;
     }
     case 'longtext': {
-      const i = el('textarea', { id, rows: '4', maxlength: String(f.max_length || 5000), placeholder: f.placeholder || '' });
+      const i = el('textarea', { id, rows: String(f.rows || 4), maxlength: String(f.max_length || 5000), placeholder: f.placeholder || '' });
       wrap.append(label, help || '', i, f.voice ? dictation(i) : ''); get = () => i.value.trim(); break;
     }
     case 'number': {
@@ -419,8 +497,23 @@ function fieldInput(f) {
       const opts = f.type === 'boolean' ? [{ value: true, label: 'Da' }, { value: false, label: 'Nu' }] : f.options;
       const fs = el('fieldset', { class: 'optiuni' }, el('legend', { class: 'eticheta', text: f.label + (f.required ? ' *' : '') }));
       if (help) fs.append(help);
+      // default_by_date: {"12-24": 1, "*": 8} propune o variantă după ziua de azi (luna-ziua).
+      let pre = null;
+      if (f.default_by_date) {
+        const t = new Date(), k = String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0');
+        pre = k in f.default_by_date ? f.default_by_date[k] : (f.default_by_date['*'] ?? null);
+      }
       opts.forEach((o, i) => fs.append(el('label', { class: 'optiune' },
-        el('input', { type: f.type === 'multi' ? 'checkbox' : 'radio', name: id, 'data-i': String(i) }), el('span', { text: o.label }))));
+        el('input', { type: f.type === 'multi' ? 'checkbox' : 'radio', name: id, 'data-i': String(i), checked: pre !== null && o.value === pre }), el('span', { text: o.label }))));
+      if (pre !== null && f.default_hint) fs.append(el('p', { class: 'ajutor', text: f.default_hint }));
+      // La multi, o opțiune cu "exclusive": true (de ex. „Nimic”) le debifează pe celelalte, și invers.
+      if (f.type === 'multi') {
+        fs.addEventListener('change', (e) => {
+          const box = e.target; if (!box.checked) return;
+          const ex = !!opts[Number(box.dataset.i)].exclusive;
+          fs.querySelectorAll('input:checked').forEach((x) => { if (x !== box && (ex || opts[Number(x.dataset.i)].exclusive)) x.checked = false; });
+        });
+      }
       wrap.append(fs);
       get = () => {
         const sel = [...wrap.querySelectorAll('input:checked')].map((x) => opts[Number(x.dataset.i)].value);
@@ -495,6 +588,7 @@ function showForm(type) {
         setQueue([...queue(), { client_uuid: uuid(), type: type.id, data, photos, created_at: new Date().toISOString() }]);
         await sync();
         toast(queue().length ? 'Salvat pe telefon. Se trimite când ai internet.' : (type.thanks || 'Mulțumesc! Am salvat.'));
+        emit('saved', { type: type.id });
         showHome();
       },
     }, fields.map((x) => x.wrap), err, save),
