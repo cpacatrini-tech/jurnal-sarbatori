@@ -19,8 +19,8 @@ if (!preg_match('/^[a-z0-9_]{1,20}$/', $prefix)) {
     exit(1);
 }
 $secret = env('APP_SECRET');
-if (strlen($secret) < 32) {
-    fwrite(STDERR, "APP_SECRET trebuie să aibă cel puțin 32 de caractere.\n");
+if (strlen($secret) < 16) {
+    fwrite(STDERR, "APP_SECRET trebuie să aibă cel puțin 16 caractere aleatorii (de exemplu din Password Generator, în cPanel).\n");
     exit(1);
 }
 
