@@ -46,11 +46,19 @@ async def main():
         await pg.wait_for_selector('#acord')
         await pg.check('#acord')
         await pg.click('text=Continui')
+        await pg.wait_for_selector('text=Încă un pas')
+        check('ecranul de început: instalare și memento', await pg.locator('.install-card').count() == 1 and await pg.locator('.push-card').count() == 1)
+        await pg.screenshot(path='/tmp/t_setup.png', full_page=True)
+        await pg.click('text=Gata, mergi la jurnal')
         await pg.wait_for_selector('.tip-nou')
+        check('ecranul principal fără cardurile de instalare și memento', await pg.locator('.install-card, .push-card').count() == 0)
+        await pg.reload()
+        await pg.wait_for_selector('.tip-nou')
+        check('ecranul de început nu mai apare a doua oară', await pg.locator('text=Încă un pas').count() == 0)
         await pg.wait_for_timeout(400)
         etichete = await pg.eval_on_selector_all('.tip-nou strong', 'e=>e.map(x=>x.textContent)')
         check('ordinea: Pregătiri, Descrie o masă, Am văzut online, Seara', etichete == ['Pregătiri', 'Descrie o masă', 'Am văzut online', 'Seara, pe scurt'], str(etichete))
-        check('profil și memento pe ecranul principal, fără calendar', await pg.locator('.memento').count() == 0 and await pg.locator('.profil-card').count() == 1 and await pg.locator('.push-card').count() == 1)
+        check('profil pe ecranul principal, fără calendar', await pg.locator('.memento').count() == 0 and await pg.locator('.profil-card').count() == 1)
         await pg.screenshot(path='/tmp/t_acasa.png', full_page=True)
 
         # Masa: ocazia propusă după dată, alcool condiționat, opțiuni exclusive
@@ -91,6 +99,12 @@ async def main():
         await pg.click('#app form > button:last-of-type')
         await pg.wait_for_selector('.tip-nou')
         await pg.wait_for_timeout(800)
+
+        # Datele mele: mementoul se poate porni sau opri de aici
+        await pg.click('text=Datele mele')
+        check('„Datele mele” are secțiunea Memento seara', await pg.locator('text=Memento seara').count() == 1)
+        await pg.click('.bara-sus .inapoi')
+        await pg.wait_for_selector('.tip-nou')
 
         # Profilul
         await pg.click('.profil-card')
