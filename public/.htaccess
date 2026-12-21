@@ -24,7 +24,8 @@ AddType application/manifest+json .webmanifest
     Header set Content-Security-Policy "default-src 'self'; img-src 'self' blob: data:; script-src 'self'; style-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
     Header set Cache-Control "no-cache"
   </FilesMatch>
-  <FilesMatch "sw\.js$">
+  # JS și CSS: browserul verifică la fiecare deschidere dacă există o versiune nouă.
+  <FilesMatch "\.(js|css)$">
     Header set Cache-Control "no-cache"
   </FilesMatch>
 </IfModule>
