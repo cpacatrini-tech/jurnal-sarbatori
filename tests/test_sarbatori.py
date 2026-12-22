@@ -126,6 +126,16 @@ async def main():
         await pg.wait_for_selector('.rand-masa >> nth=1')
         check('mesele de azi: prânzul complet, cina cu „Continuă”', await pg.locator('.rand-masa').count() == 2 and await pg.locator('.rand-masa >> nth=0 >> .rand-dreapta.gata').count() == 1 and 'Continuă' in await pg.inner_text('.rand-masa >> nth=1'))
 
+        # Același fel de masă, a doua oară azi: se continuă, nu se dublează
+        await pg.click('.card-principal')
+        await pg.wait_for_selector('[data-field=moment]')
+        await pg.click('[data-field=moment] >> text=Prânz')
+        await pg.click('text=Gata, atât')
+        await pg.wait_for_selector('.rand-masa')
+        await pg.wait_for_timeout(400)
+        check('prânzul notat din nou nu apare de două ori', await pg.locator('.rand-masa').count() == 2)
+        check('„Continuă” spune cât mai e', 'Mai ai' in await pg.inner_text('.rand-masa >> nth=1'))
+
         # Corectarea unei mese de azi și „Completezi la fel…?”
         await pg.click('.rand-masa >> nth=1')
         await pg.wait_for_selector('.la-fel')

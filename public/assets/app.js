@@ -619,8 +619,11 @@ function showHomeModern() {
     return el('i', { class: byDay.get(dayKey(d)) ? 'plin' : (dayKey(d) === dayKey(now) ? 'azi' : '') });
   })) : null;
 
+  const seen = new Set();
   const todayPrimary = all.filter((e) => e.type === primary.id && sameDay(e.created_at))
-    .sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
+    .sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
+    .filter((e) => { const k = primary.title_field ? String(e.data[primary.title_field]) : e.client_uuid; if (seen.has(k)) return false; seen.add(k); return true; })
+    .reverse();
   const main = el('button', { type: 'button', class: 'card-principal', onclick: () => (primary.sections ? showQuick(primary) : showForm(primary)) },
     el('small', { text: primary.home_eyebrow || 'Următorul pas' }),
     el('strong', { text: primary.home_title || primary.label }),
@@ -636,7 +639,7 @@ function showHomeModern() {
       const next = primary.sections ? primary.sections.findIndex((s) => !sectionDone(s, e.data)) : -1;
       return el('button', { type: 'button', class: 'rand-masa', onclick: () => (primary.sections ? showSection(primary, e.client_uuid, next >= 0 ? next : 0) : null) },
         el('span', { class: 'rand-text' }, el('strong', { text: cap(entryTitle(primary, e)) }),
-          el('small', { text: full ? sectionSummary(primary, primary.sections[0], e.data) : `Notată în parte · ${done} din ${n} pași` })),
+          el('small', { text: full ? sectionSummary(primary, primary.sections[0], e.data) : `Ai completat ${done} din ${n} pași. ${n - done === 1 ? 'Mai ai unul.' : `Mai ai ${n - done}.`}` })),
         el('span', { class: 'rand-dreapta' + (full ? ' gata' : ''), text: full ? '✓' : 'Continuă' }));
     })) : null;
 
@@ -1021,9 +1024,21 @@ function showQuick(type) {
     fields: sec.fields, key: '_rapid', title: type.quick_title || type.label, eyebrow: `Pasul 1 din ${n} · ${sec.title}`, intro: type.quick_intro,
     step: [1, n], saveLabel: 'Mai departe', secondary: type.quick_stop || 'Gata, atât',
     onSubmit: async (data, photos, which) => {
-      const e = await saveEntry(type, data, photos, null);
+      const tf = type.title_field;
+      const same = tf && !isEmptyVal(data[tf]) && allEntries().filter((x) => x.type === type.id && sameDay(x.created_at) && x.data[tf] === data[tf])
+        .sort((a, b) => new Date(b.created_at) - new Date(a.created_at))[0];
+      let e;
+      if (same) {
+        // Există deja, azi, o masă de același fel: o completăm pe aceea.
+        const merged = { ...same.data, ...data };
+        sec.fields.forEach((f) => { const def = type.fields.find((x) => x.id === f); if (def && def.type === 'photo') merged[f] = (same.data[f] || []).filter((n) => Number(n) > 0); });
+        e = await saveEntry(type, merged, photos, same);
+      } else e = await saveEntry(type, data, photos, null);
       emit('saved', { type: type.id });
-      if (which === 'secondary') showSaved(type, e); else showSection(type, e.client_uuid, 1);
+      if (which === 'secondary') { showSaved(type, e); return; }
+      const next = type.sections.findIndex((s, k) => k > 0 && !sectionDone(s, e.data));
+      if (same) toast(`Continui ${entryTitle(type, e)}.`);
+      showSection(type, e.client_uuid, next > 0 ? next : 1);
     },
   });
 }
