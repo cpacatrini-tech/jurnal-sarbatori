@@ -265,6 +265,17 @@ function showConsent() {
 }
 
 function entryTypeById(id) { return S.cfg.entry_types.find((t) => t.id === id); }
+// Tipurile cu "setup": true (de exemplu „Despre tine”) se completează o singură dată, la început,
+// și nu apar printre capitolele de pe prima pagină.
+function dailyTypes() { return S.cfg.entry_types.filter((t) => !t.setup); }
+function setupTypeTodo() {
+  const all = [...queue(), ...S.entries];
+  return S.cfg.entry_types.find((t) => t.setup && !all.some((e) => e.type === t.id) && !storeGet('sarit_' + t.id));
+}
+function afterSetupStep() {
+  const t = setupTypeTodo();
+  if (t) showForm(t); else if (needsSetup()) showSetup(); else showHome();
+}
 
 function summary(entry) {
   const type = entryTypeById(entry.type);
@@ -289,7 +300,7 @@ function studyPeriod() {
 
 function periodCard(items) {
   const p = studyPeriod();
-  const counts = S.cfg.entry_types.map((t) => [t, items.filter((e) => e.type === t.id).length]).filter(([, n]) => n);
+  const counts = dailyTypes().map((t) => [t, items.filter((e) => e.type === t.id).length]).filter(([, n]) => n);
   // count_label: ["masă", "mese"] dă „1 masă, 3 mese”; fără el, „3 × Eticheta”.
   const say = (t, n) => (Array.isArray(t.count_label) ? `${n} ${n === 1 ? t.count_label[0] : t.count_label[1]}` : `${n} × ${t.label.toLowerCase()}`);
   const tally = counts.length ? 'Ai notat până acum: ' + counts.map(([t, n]) => say(t, n)).join(', ') : 'Încă nu ai notat nimic.';
@@ -438,7 +449,7 @@ function pushCard() {
 // Se calculează în telefon, din înregistrările lui; nimic nou nu pleacă spre server.
 function profileTeaser() {
   const p = S.cfg.profile, per = studyPeriod();
-  const n = [...queue(), ...S.entries].length;
+  const n = [...queue(), ...S.entries].filter((e) => !(entryTypeById(e.type) || {}).setup).length;
   if (per && per.day <= per.total) return `${p.subtitle || 'Se construiește din ce notezi.'} Versiunea finală, pe ${per.end.toLocaleDateString('ro-RO', { day: 'numeric', month: 'long' })}. Până acum: ${n} înregistrări.`;
   return p.subtitle || 'Se construiește din ce notezi.';
 }
@@ -505,7 +516,7 @@ function updateBadge() {
   if (!S.cfg || S.cfg.app.badge !== 'remaining_today' || !('setAppBadge' in navigator)) return;
   const today = new Date().toDateString();
   const all = [...queue(), ...S.entries];
-  const left = S.cfg.entry_types.filter((t) => !all.some((e) => e.type === t.id && new Date(e.created_at).toDateString() === today)).length;
+  const left = dailyTypes().filter((t) => !all.some((e) => e.type === t.id && new Date(e.created_at).toDateString() === today)).length;
   (left ? navigator.setAppBadge(left) : navigator.clearAppBadge()).catch(() => {});
 }
 
@@ -543,7 +554,7 @@ async function showHome() {
   // Capitolele cu înregistrări azi (după ora telefonului) apar colorate, cu numărul lor.
   const todayKey = new Date().toDateString();
   const todayCount = (tid) => [...queue(), ...S.entries].filter((e) => e.type === tid && new Date(e.created_at).toDateString() === todayKey).length;
-  const makeButtons = () => S.cfg.entry_types.map((t) => {
+  const makeButtons = () => dailyTypes().map((t) => {
     const n = todayCount(t.id);
     return el('button', { class: 'tip-nou' + (n ? ' azi' : ''), onclick: () => showForm(t) },
       t.icon ? el('span', { class: 'icon', text: t.icon }) : null,
@@ -749,7 +760,7 @@ function showForm(type) {
     counter.textContent = `${done} din ${vis.length} răspunse`;
   };
   screen(
-    header(type.label, showHome),
+    header(type.label, type.setup ? null : showHome),
     type.intro ? el('p', { class: 'intro', text: type.intro }) : null,
     el('form', {
       class: 'formular', novalidate: true, onsubmit: async (ev) => {
@@ -779,9 +790,10 @@ function showForm(type) {
         const tally = cl ? ` Ai notat până acum ${n === 1 ? 'o ' + cl[0] : n + ' ' + cl[1]}${S.cfg.profile ? ', iar profilul tău crește' : ''}.` : '';
         toast(queue().length ? 'Salvat pe telefon. Se trimite când ai internet.' : (type.thanks || 'Mulțumesc! Am salvat.') + tally);
         emit('saved', { type: type.id, count: n });
-        showHome();
+        if (type.setup) afterSetupStep(); else showHome();
       },
     }, fields.map((x) => x.wrap), err, el('div', { class: 'bara-salvare' }, counter, save)),
+    type.setup ? el('button', { class: 'link', text: 'Sari peste', onclick: () => { storeSet('sarit_' + type.id, true); storeDel(draftKey); afterSetupStep(); } }) : null,
   );
   const draft = storeGet(draftKey);
   if (draft) {
@@ -884,8 +896,8 @@ async function start() {
   try {
     S.me = await api('me');
     if (!S.me.consent.current) { showConsent(); return; }
-    if (needsSetup()) { showSetup(); return; }
-    showHome();
+    try { const r = await api('entries'); S.entries = r.entries; storeSet('entries', r.entries); } catch (e) { /* lista vine și din prima pagină */ }
+    afterSetupStep();
   } catch (e) {
     if (e instanceof ApiError && e.status === 401) { showLogin(); return; }
     showHome();

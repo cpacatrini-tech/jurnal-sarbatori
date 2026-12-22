@@ -31,6 +31,87 @@
   },
   "entry_types": [
     {
+      "id": "despre",
+      "label": "Despre tine",
+      "icon": "👤",
+      "setup": true,
+      "intro": "Trei întrebări, o singură dată. Ne ajută să înțelegem mesele în contextul vieții tale. Toate sunt opționale.",
+      "save_label": "Salvează și continuă",
+      "thanks": "Mulțumesc!",
+      "fields": [
+        {
+          "id": "varsta",
+          "label": "Ce vârstă ai?",
+          "type": "choice",
+          "options": [
+            {
+              "value": 1,
+              "label": "18–29"
+            },
+            {
+              "value": 2,
+              "label": "30–44"
+            },
+            {
+              "value": 3,
+              "label": "45–59"
+            },
+            {
+              "value": 4,
+              "label": "60 sau peste"
+            }
+          ]
+        },
+        {
+          "id": "gen",
+          "label": "Genul tău",
+          "type": "choice",
+          "options": [
+            {
+              "value": 1,
+              "label": "Femeie"
+            },
+            {
+              "value": 2,
+              "label": "Bărbat"
+            },
+            {
+              "value": 3,
+              "label": "Altfel / prefer să nu spun"
+            }
+          ]
+        },
+        {
+          "id": "locuiesti",
+          "label": "Cu cine locuiești?",
+          "type": "multi",
+          "options": [
+            {
+              "value": "singur",
+              "label": "Singur(ă)",
+              "exclusive": true
+            },
+            {
+              "value": "partener",
+              "label": "Cu partenerul / partenera"
+            },
+            {
+              "value": "copii",
+              "label": "Cu copii"
+            },
+            {
+              "value": "parinti",
+              "label": "Cu părinții sau alte rude"
+            },
+            {
+              "value": "altii",
+              "label": "Cu alte persoane"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "id": "pregatiri",
       "label": "Pregătiri",
       "icon": "🛒",
@@ -127,7 +208,7 @@
       "label": "Descrie o masă",
       "icon": "🍽️",
       "description": "o masă de sărbătoare sau una dintr-o zi obișnuită de vacanță",
-      "intro": "Completează după masă, cât îți e proaspătă în minte. Durează 3–4 minute; doar întrebările cu * sunt obligatorii.",
+      "intro": "Completează după masă, cât îți e proaspătă în minte. Durează 3 minute; doar întrebările cu * sunt obligatorii.",
       "count_label": [
         "masă",
         "mese"
@@ -226,12 +307,6 @@
           "button": "Adaugă o fotografie"
         },
         {
-          "id": "cand",
-          "label": "Când a avut loc?",
-          "type": "datetime",
-          "required": true
-        },
-        {
           "id": "loc_oras",
           "label": "În ce localitate?",
           "type": "choice",
@@ -295,14 +370,6 @@
               "label": "Altundeva"
             }
           ]
-        },
-        {
-          "id": "cati",
-          "label": "Câte persoane ați fost la masă, cu tine?",
-          "type": "number",
-          "min": 1,
-          "max": 80,
-          "step": 1
         },
         {
           "id": "cine",
@@ -406,70 +473,12 @@
         },
         {
           "id": "nou",
-          "label": "A fost ceva nou pe masă?",
-          "type": "choice",
-          "options": [
-            {
-              "value": 1,
-              "label": "Nu, doar ce se face mereu"
-            },
-            {
-              "value": 2,
-              "label": "Da, unul-două feluri noi"
-            },
-            {
-              "value": 3,
-              "label": "Da, multe lucruri noi"
-            }
-          ]
-        },
-        {
-          "id": "nou_ce",
-          "label": "Ce a fost nou?",
+          "label": "A apărut ceva nou pe masă? Ce și de unde ți-a venit ideea?",
           "type": "text",
           "rows": 2,
           "voice": true,
-          "show_if": {
-            "field": "nou",
-            "in": [
-              2,
-              3
-            ]
-          }
-        },
-        {
-          "id": "nou_sursa",
-          "label": "De unde a venit ideea?",
-          "type": "multi",
-          "show_if": {
-            "field": "nou",
-            "in": [
-              2,
-              3
-            ]
-          },
-          "options": [
-            {
-              "value": "online",
-              "label": "O rețetă de pe internet sau rețele sociale"
-            },
-            {
-              "value": "cineva",
-              "label": "Recomandarea cuiva"
-            },
-            {
-              "value": "carte",
-              "label": "O carte de bucate sau o revistă"
-            },
-            {
-              "value": "restaurant",
-              "label": "De la un restaurant"
-            },
-            {
-              "value": "inventat",
-              "label": "Am improvizat"
-            }
-          ]
+          "max_length": 600,
+          "placeholder": "de exemplu: o salată nouă, rețeta de pe Instagram"
         },
         {
           "id": "regim",
@@ -910,19 +919,12 @@
           "voice": true
         },
         {
-          "id": "nu_a_placut",
-          "label": "Și ceva ce nu ți-a plăcut?",
-          "type": "text",
-          "rows": 2,
-          "voice": true
-        },
-        {
           "id": "gand",
           "label": "Un gând despre ziua de azi",
           "type": "longtext",
           "rows": 3,
           "voice": true,
-          "help": "Ce ai observat, ce te-a surprins, ce ți-a lipsit."
+          "help": "Ce ai observat, ce te-a surprins, ce nu ți-a plăcut sau ce ți-a lipsit."
         }
       ]
     }
@@ -977,7 +979,7 @@
       {
         "kind": "avg",
         "field": "seara.ziua",
-        "label": "Cum au fost zilele, la mâncare"
+        "label": "Cum te-ai simțit la mese"
       },
       {
         "kind": "list",
