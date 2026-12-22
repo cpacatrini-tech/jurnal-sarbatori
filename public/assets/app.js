@@ -613,7 +613,7 @@ function showHomeModern() {
   if (!per) title = el('h1', { class: 'zi-mare', text: S.cfg.app.name });
   else if (per.day < 1) title = el('h1', { class: 'zi-mare' }, 'Începem pe', el('br'), el('span', { text: per.start.toLocaleDateString('ro-RO', { day: 'numeric', month: 'long' }) }));
   else if (per.day > per.total) title = el('h1', { class: 'zi-mare' }, 'Jurnalul', el('br'), el('span', { text: 's-a încheiat' }));
-  else title = el('h1', { class: 'zi-mare' }, `Ziua ${per.day}`, el('br'), el('span', { text: `din ${per.total}` }));
+  else title = el('h1', { class: 'zi-mare' }, `Ziua ${per.day} `, el('span', { text: `din ${per.total}` }));
   const segs = per ? el('div', { class: 'segmente', 'aria-hidden': 'true' }, ...Array.from({ length: per.total }, (_, i) => {
     const d = new Date(per.start); d.setDate(d.getDate() + i);
     return el('i', { class: byDay.get(dayKey(d)) ? 'plin' : (dayKey(d) === dayKey(now) ? 'azi' : '') });
@@ -676,9 +676,9 @@ function showHomeModern() {
       el('span', { text: now.toLocaleDateString('ro-RO', { weekday: 'long', day: 'numeric', month: 'long' }) }),
       el('button', { type: 'button', class: 'eu', 'aria-label': 'Datele mele', onclick: showMine, text: 'Datele mele' })),
     title, segs,
-    main, meals,
+    main,
     others.length ? el('h2', { text: S.cfg.app.add_label || 'Sau notează' }) : null, tiles,
-    week, prof,
+    meals, week, prof,
     pending ? el('p', { class: 'atentie', text: pending === 1 ? 'O înregistrare așteaptă internetul ca să fie trimisă.' : `${pending} înregistrări așteaptă internetul ca să fie trimise.` }) : null,
   );
   updateBadge();

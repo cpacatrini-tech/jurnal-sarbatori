@@ -162,3 +162,23 @@ button.dicteaza.activ { background: var(--accent); color: #fff; }
 .placa-sageata.gata { background: var(--accent); }
 .rand-masa .rand-dreapta:not(.gata) { padding: 8px 12px; border-radius: 10px; background: var(--accent); color: #fff; }
 .rand-masa .rand-dreapta.gata { background: #111; }
+
+/* Prima pagină mai compactă: totul pe un ecran */
+.sus-acasa { padding-top: calc(10px + env(safe-area-inset-top)); }
+.zi-mare { margin: 8px 0 8px; font-size: 30px; }
+.segmente { margin-bottom: 14px; }
+.card-principal { padding: 16px 18px; gap: 6px; border-radius: 20px; }
+.card-principal small { font-size: 11.5px; }
+.card-principal strong { font-size: 23px; }
+.card-jos { font-size: 14px; }
+.sageata { width: 40px; height: 40px; font-size: 18px; }
+main > h2 { margin: 16px 0 8px; }
+.placa { min-height: 76px; padding: 10px 11px; font-size: 15px; gap: 6px; }
+.placa-sageata { width: 26px; height: 26px; font-size: 13px; }
+.mesele-azi h2 { margin: 16px 0 8px; }
+.rand-masa { min-height: 56px; padding: 10px 12px; }
+.activitate h2 { margin-top: 16px; }
+.zi-bara { height: 26px; }
+.profil-mic { margin-top: 14px; padding: 10px 12px; }
+.cerc { width: 44px; height: 44px; }
+.cerc > span { width: 35px; height: 35px; font-size: 11px; }
