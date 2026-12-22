@@ -647,7 +647,7 @@ function showHomeModern() {
 
   const tiles = el('div', { class: 'placi' }, ...others.map((t) => {
     const done = all.some((e) => e.type === t.id && sameDay(e.created_at));
-    return el('button', { type: 'button', class: 'placa' + (done ? ' gata' : ''), onclick: () => showForm(t) },
+    return el('button', { type: 'button', class: 'placa' + (done ? ' notat' : ''), onclick: () => showForm(t) },
       el('span', { class: 'placa-text', text: t.short_label || t.label }),
       el('span', { class: 'placa-sageata' + (done ? ' gata' : ''), 'aria-label': done ? 'notat azi' : null, 'aria-hidden': done ? null : 'true', text: done ? '✓' : '→' }));
   }));
@@ -1148,7 +1148,9 @@ function todayTally() {
 
 function profilePct() {
   const p = studyPeriod(); if (!p) return 0;
-  const days = new Set(allEntries().filter((e) => !(entryTypeById(e.type) || {}).setup).map((e) => new Date(e.created_at).toDateString()));
+  const end = new Date(p.end); end.setDate(end.getDate() + 1);
+  const days = new Set(allEntries().filter((e) => !(entryTypeById(e.type) || {}).setup && new Date(e.created_at) >= p.start && new Date(e.created_at) < end)
+    .map((e) => new Date(e.created_at).toDateString()));
   return Math.round(days.size / p.total * 100);
 }
 
