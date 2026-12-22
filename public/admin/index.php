@@ -275,6 +275,9 @@ switch ($page) {
         if ($fmt === 'json') {
             export_all_json();
         }
+        if ($fmt === 'xlsx') {
+            export_excel();
+        }
         $list = '';
         foreach (app_def()['entry_types'] as $tp) {
             $id = h($tp['id']);
@@ -283,7 +286,9 @@ switch ($page) {
         }
         layout('Export', '<p>Exportul cuprinde doar participanții cu acord activ. Orele sunt în ora României.</p>
             <table><tr><th>Tip de înregistrare</th><th></th></tr>' . $list . '</table>
-            <p><a class="buton secundar" href="?p=export&format=json">Toate datele, JSON</a></p>
+            <p><a class="buton" href="?p=export&format=xlsx">Toate datele, un singur fișier Excel</a>
+               <a class="buton secundar" href="?p=export&format=json">Toate datele, JSON</a></p>
+            <p class="gri">Fișierul Excel are o foaie pentru participanți (cu răspunsurile de la început), câte o foaie pentru fiecare capitol și o foaie cu toate textele. Răspunsurile apar cu etichete, nu cu coduri.</p>
             <div class="card"><h2>Cum deschizi în SPSS</h2><ol><li>Descarcă fișierul CSV și sintaxa SPSS în același folder.</li>
             <li>Deschide sintaxa în SPSS și schimbă linia <code>CD</code> cu folderul tău.</li><li>Rulează tot (Run → All). Variabilele vin cu etichete și valori.</li></ol></div>');
 
@@ -786,5 +791,181 @@ function analysis_page(): void
         }
     }
     layout('Analiză', $tabs . '<div class="taburi">' . ($pick ?: '<span>Niciun participant cu acord.</span>') . '</div>' . ($uid ? ($timeline ?: '<p>Nicio înregistrare încă.</p>') : '<p>Alege un participant.</p>'));
+}
+
+// ---------- Export Excel (.xlsx), fără biblioteci: un fișier zip cu foi XML ----------
+
+function xlsx_col(int $i): string
+{
+    $s = '';
+    for ($i++; $i > 0; $i = intdiv($i - 1, 26)) {
+        $s = chr(65 + ($i - 1) % 26) . $s;
+    }
+    return $s;
+}
+
+function xlsx_sheet(array $rows): string
+{
+    $x = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><sheetData>';
+    foreach ($rows as $r => $row) {
+        $x .= '<row r="' . ($r + 1) . '">';
+        foreach (array_values($row) as $c => $v) {
+            $ref = xlsx_col($c) . ($r + 1);
+            $style = $r === 0 ? ' s="1"' : '';
+            if (is_int($v) || is_float($v)) {
+                $x .= '<c r="' . $ref . '"' . $style . '><v>' . $v . '</v></c>';
+            } elseif ($v !== null && $v !== '') {
+                $t = htmlspecialchars(preg_replace('/[\x00-\x08\x0B\x0C\x0E-\x1F]/', '', (string)$v), ENT_XML1 | ENT_QUOTES, 'UTF-8');
+                $x .= '<c r="' . $ref . '" t="inlineStr"' . $style . '><is><t xml:space="preserve">' . $t . '</t></is></c>';
+            }
+        }
+        $x .= '</row>';
+    }
+    return $x . '</sheetData></worksheet>';
+}
+
+/** Arhivă zip fără compresie (metoda „stored”), suficientă pentru .xlsx. */
+function zip_stored(array $files): string
+{
+    $data = '';
+    $central = '';
+    $n = 0;
+    foreach ($files as $name => $content) {
+        $crc = crc32($content);
+        $len = strlen($content);
+        $head = pack('vvvvvVVVvv', 20, 0x0800, 0, 0, 0x21, $crc, $len, $len, strlen($name), 0);
+        $offset = strlen($data);
+        $data .= "PK\x03\x04" . $head . $name . $content;
+        $central .= "PK\x01\x02" . pack('v', 20) . $head . pack('vvvVV', 0, 0, 0, 0, $offset) . $name;
+        $n++;
+    }
+    return $data . $central . "PK\x05\x06" . pack('vvvvVVv', 0, 0, $n, $n, strlen($central), strlen($data), 0);
+}
+
+function xlsx_build(array $sheets): string
+{
+    $files = [];
+    $wb = '';
+    $rels = '';
+    $ct = '';
+    $i = 0;
+    $used = [];
+    foreach ($sheets as $name => $rows) {
+        $i++;
+        $clean = trim(mb_substr(trim(preg_replace('#\s+#u', ' ', preg_replace('#[\[\]:*?/\\\\]#', ' ', $name))), 0, 31));
+        while (isset($used[mb_strtolower($clean)])) {
+            $clean = mb_substr($clean, 0, 28) . ' ' . $i;
+        }
+        $used[mb_strtolower($clean)] = true;
+        $files["xl/worksheets/sheet$i.xml"] = xlsx_sheet($rows);
+        $wb .= '<sheet name="' . htmlspecialchars($clean, ENT_XML1 | ENT_QUOTES, 'UTF-8') . '" sheetId="' . $i . '" r:id="rId' . $i . '"/>';
+        $rels .= '<Relationship Id="rId' . $i . '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet' . $i . '.xml"/>';
+        $ct .= '<Override PartName="/xl/worksheets/sheet' . $i . '.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>';
+    }
+    $rels .= '<Relationship Id="rId' . ($i + 1) . '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>';
+    $files = [
+        '[Content_Types].xml' => '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>' . $ct . '</Types>',
+        '_rels/.rels' => '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>',
+        'xl/workbook.xml' => '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>' . $wb . '</sheets></workbook>',
+        'xl/_rels/workbook.xml.rels' => '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' . $rels . '</Relationships>',
+        'xl/styles.xml' => '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="2"><xf/><xf fontId="1" applyFont="1"/></cellXfs></styleSheet>',
+    ] + $files;
+    return zip_stored($files);
+}
+
+/** Toate datele (participanți cu acord activ), cu etichete: o foaie pe capitol, participanții și textele. */
+function export_excel(): void
+{
+    $def = app_def();
+    $types = [];
+    foreach ($def['entry_types'] as $tp) {
+        $types[$tp['id']] = $tp;
+    }
+    $rows = analysis_rows();
+    $users = q_all('SELECT u.id, u.pseudonym, u.created_at, (SELECT MIN(c.accepted_at) FROM ' . t('consents') . ' c WHERE c.user_id = u.id) acord FROM ' . t('users') . ' u WHERE ' . consented_where() . ' ORDER BY u.pseudonym');
+    $byUser = [];
+    $setupData = [];
+    foreach ($rows as $r) {
+        $byUser[$r['user_id']][$r['type']] = ($byUser[$r['user_id']][$r['type']] ?? 0) + 1;
+        if (!empty($types[$r['type']]['setup'])) {
+            $setupData[$r['user_id']][$r['type']] = $r['data'];
+        }
+    }
+    // Participanții, cu răspunsurile de la început („Despre tine”).
+    $head = ['Participant', 'Primul acord'];
+    foreach ($types as $tp) {
+        if (!empty($tp['setup'])) {
+            foreach ($tp['fields'] as $f) {
+                $head[] = $f['label'];
+            }
+        }
+    }
+    foreach ($types as $tp) {
+        if (empty($tp['setup'])) {
+            $head[] = 'Nr. ' . mb_strtolower($tp['short_label'] ?? $tp['label']);
+        }
+    }
+    $sheet = [$head];
+    foreach ($users as $u) {
+        $line = [$u['pseudonym'], local_time($u['acord'], 'Y-m-d H:i')];
+        foreach ($types as $tp) {
+            if (!empty($tp['setup'])) {
+                foreach ($tp['fields'] as $f) {
+                    $line[] = field_text($f, $setupData[$u['id']][$tp['id']][$f['id']] ?? null);
+                }
+            }
+        }
+        foreach ($types as $tp) {
+            if (empty($tp['setup'])) {
+                $line[] = (int)($byUser[$u['id']][$tp['id']] ?? 0);
+            }
+        }
+        $sheet[] = $line;
+    }
+    $sheets = ['Participanți' => $sheet];
+    // Câte o foaie pe capitol.
+    foreach ($types as $tp) {
+        if (!empty($tp['setup'])) {
+            continue;
+        }
+        $head = ['Participant', 'Data', 'Ora'];
+        foreach ($tp['fields'] as $f) {
+            $head[] = $f['label'];
+        }
+        $sheet = [$head];
+        foreach ($rows as $r) {
+            if ($r['type'] !== $tp['id']) {
+                continue;
+            }
+            $line = [$r['pseudonym'], local_time($r['created_at'], 'Y-m-d'), local_time($r['created_at'], 'H:i')];
+            foreach ($tp['fields'] as $f) {
+                $v = $r['data'][$f['id']] ?? null;
+                $line[] = ($f['type'] === 'scale' || $f['type'] === 'number') && is_numeric($v) ? $v + 0 : field_text($f, $v);
+            }
+            $sheet[] = $line;
+        }
+        $sheets[$tp['short_label'] ?? $tp['label']] = $sheet;
+    }
+    // Toate textele, un rând pe răspuns.
+    $sheet = [['Participant', 'Data', 'Ora', 'Capitol', 'Întrebarea', 'Text']];
+    foreach ($rows as $r) {
+        $tp = $types[$r['type']] ?? null;
+        if (!$tp || !empty($tp['setup'])) {
+            continue;
+        }
+        foreach ($tp['fields'] as $f) {
+            $txt = trim((string)(in_array($f['type'], ['text', 'longtext'], true) ? ($r['data'][$f['id']] ?? '') : ''));
+            if ($txt !== '') {
+                $sheet[] = [$r['pseudonym'], local_time($r['created_at'], 'Y-m-d'), local_time($r['created_at'], 'H:i'), $tp['short_label'] ?? $tp['label'], $f['label'], $txt];
+            }
+        }
+    }
+    $sheets['Texte'] = $sheet;
+    $slug = (string)($def['app']['slug'] ?? 'app');
+    admin_log('export', 'xlsx');
+    header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    header('Content-Disposition: attachment; filename="' . $slug . '_toate_datele_' . local_time(gmdate('Y-m-d H:i:s'), 'Y-m-d') . '.xlsx"');
+    echo xlsx_build($sheets);
+    exit;
 }
 

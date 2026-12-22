@@ -198,6 +198,18 @@ async def main():
         texte = (await (await a.request.get(B + '/admin/index.php?p=analiza&v=export-texte')).body()).decode('utf-8-sig')
         check('exportul de texte pentru NVivo/MAXQDA', texte.splitlines()[0].startswith('participant,data,ora,tip,ocazia') and 'Ciorbă de burtă' in texte)
 
+        x = await (await a.request.get(B + '/admin/index.php?p=export&format=xlsx')).body()
+        open('/tmp/test_toate.xlsx', 'wb').write(x)
+        import openpyxl
+        wb = openpyxl.load_workbook('/tmp/test_toate.xlsx')
+        check('Excel: foile Participanți, capitolele și Texte', wb.sheetnames == ['Participanți', 'Pregătiri și cumpărături', 'Descrie o masă', 'Ce ai văzut online', 'Revezi ziua de azi', 'Texte'], str(wb.sheetnames))
+        pr = [[c.value for c in r] for r in wb['Participanți'].iter_rows()]
+        check('Excel: participantul cu vârsta și numărul de mese', pr[1][0].startswith('P') and '30–44' in pr[1] and 'Nr. descrie o masă' in pr[0], str(pr[:2]))
+        ms = [[c.value for c in r] for r in wb['Descrie o masă'].iter_rows()]
+        check('Excel: mesele cu etichete (Prânz, Brașov)', len(ms) == 3 and 'Prânz' in ms[1] and 'Brașov' in ms[1], str(ms[1][:8]))
+        sr = [[c.value for c in r] for r in wb['Revezi ziua de azi'].iter_rows()]
+        check('Excel: nota de seară e număr', isinstance(sr[1][3], (int, float)), str(sr[1]))
+
         csv = (await (await a.request.get(B + '/admin/index.php?p=export&tip=masa&format=csv')).body()).decode('utf-8-sig')
         check('exportul are coloanele noi', all(x in csv.splitlines()[0] for x in ['loc_oras', 'localitate', 'regim_vegetarian', 'bauturi_vin_fiert', 'alcool_loc', 'emotii_nostalgie']))
         check('fără erori în pagină', not erori, str(erori))
