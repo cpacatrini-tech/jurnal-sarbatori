@@ -1,7 +1,7 @@
 // Păstrează interfața pe telefon ca aplicația să se deschidă și fără internet.
 // Datele (API) nu se pun în cache. Schimbă VERSIUNE la fiecare modificare a fișierelor de mai jos.
-const VERSIUNE = 'sarbatori-v16';
-const FISIERE = ['./', 'index.html', 'assets/app.css', 'assets/app.js', 'assets/theme.css', 'assets/theme.js', 'assets/icon-192.png', 'manifest.webmanifest'];
+const VERSIUNE = 'sarbatori-v17';
+const FISIERE = ['./', 'index.html', 'assets/app.css', 'assets/app.js', 'assets/theme.css', 'assets/theme.js', 'assets/icon-masa-192.png', 'manifest.webmanifest'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(VERSIUNE).then((c) => c.addAll(FISIERE)).then(() => self.skipWaiting()));
@@ -39,7 +39,7 @@ self.addEventListener('push', (e) => {
       if (c.reminder) { title = c.reminder.title || title; body = c.reminder.text || body; }
       if (c.app && c.app.badge && self.navigator.setAppBadge) self.navigator.setAppBadge().catch(() => {});
     } catch (err) { /* fără internet: textul de rezervă */ }
-    await self.registration.showNotification(title, { body, icon: 'assets/icon-192.png', badge: 'assets/icon-192.png', tag: 'memento', renotify: false });
+    await self.registration.showNotification(title, { body, icon: 'assets/icon-masa-192.png', badge: 'assets/icon-masa-192.png', tag: 'memento', renotify: false });
   })());
 });
 
