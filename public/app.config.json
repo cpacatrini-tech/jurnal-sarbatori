@@ -479,12 +479,21 @@
         },
         {
           "id": "feluri",
-          "label": "Ce s-a mâncat? Spune sau scrie felurile, pe rând",
+          "label": "Ce feluri tradiționale sunt pe masă?",
           "type": "longtext",
           "rows": 3,
-          "required": true,
           "voice": true,
-          "help": "De la aperitive la desert."
+          "help": "De la aperitive la desert.",
+          "placeholder": "de exemplu: sarmale, piftie, cozonac"
+        },
+        {
+          "id": "nou",
+          "label": "Ce mâncăruri noi, moderne?",
+          "type": "text",
+          "rows": 2,
+          "voice": true,
+          "max_length": 600,
+          "placeholder": "de exemplu: o salată cu quinoa, sushi comandat"
         },
         {
           "id": "nelipsit",
@@ -492,15 +501,6 @@
           "type": "text",
           "rows": 2,
           "voice": true
-        },
-        {
-          "id": "nou",
-          "label": "A apărut ceva nou pe masă? Ce și de unde ți-a venit ideea?",
-          "type": "text",
-          "rows": 2,
-          "voice": true,
-          "max_length": 600,
-          "placeholder": "de exemplu: o salată nouă, rețeta de pe Instagram"
         },
         {
           "id": "regim",
