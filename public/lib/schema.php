@@ -110,12 +110,15 @@ function validate_entry(array $type, array $data): array
     return [$clean, $errors];
 }
 
-/** show_if: {"field": "id", "in": [valori]}; câmpul sursă trebuie să fie înaintea celui condiționat. */
+/** show_if: {"field": "id", "in": [valori]} sau {"field": "id", "filled": true}; câmpul sursă trebuie să fie înaintea celui condiționat. */
 function condition_met(array $cond, array $clean): bool
 {
     $v = $clean[$cond['field'] ?? ''] ?? null;
     if ($v === null) {
         return false;
+    }
+    if (!empty($cond['filled'])) {
+        return $v !== '' && $v !== [];
     }
     foreach ((array)$v as $x) {
         if (in_array($x, $cond['in'] ?? [], true)) {
@@ -173,8 +176,8 @@ function check_app_def(): array
                 if (!isset($seen[$src]) || $src === $fid) {
                     $problems[] = "{$tid}.{$fid}: show_if trimite la „{$src}”, care trebuie să fie un câmp de mai sus.";
                 }
-                if (empty($f['show_if']['in']) || !is_array($f['show_if']['in'])) {
-                    $problems[] = "{$tid}.{$fid}: show_if are nevoie de o listă „in”.";
+                if (empty($f['show_if']['filled']) && (empty($f['show_if']['in']) || !is_array($f['show_if']['in']))) {
+                    $problems[] = "{$tid}.{$fid}: show_if are nevoie de o listă „in” sau de „filled”: true.";
                 }
             }
         }

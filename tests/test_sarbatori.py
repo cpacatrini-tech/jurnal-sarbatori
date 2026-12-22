@@ -70,7 +70,7 @@ async def main():
         await pg.click('.tip-nou >> nth=1')
         bifat = await pg.eval_on_selector('[data-field=ocazia]', 'e=>[...e.querySelectorAll("input")].findIndex(i=>i.checked)')
         check('ocazia e propusă după dată', bifat >= 0, str(bifat))
-        check('textele au cel puțin 2 rânduri', await pg.eval_on_selector_all('#app input:not([type]), #app input[type=text]', 'e=>e.length') == 0)
+        check('textele au cel puțin 2 rânduri (în afară de descrierea pozei)', await pg.eval_on_selector_all('#app input:not([type]):not([id$=_descriere]), #app input[type=text]:not([id$=_descriere])', 'e=>e.length') == 0)
         check('întrebările despre alcool sunt ascunse la început', await pg.locator('[data-field=alcool_loc]').is_hidden())
         await pg.click('[data-field=moment] >> text=Cină')
         check('localitatea apare doar pentru „Altă localitate”', await pg.locator('[data-field=localitate]').is_hidden())

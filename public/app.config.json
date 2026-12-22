@@ -191,8 +191,19 @@
           "id": "foto",
           "label": "Fotografie",
           "type": "photo",
-          "max_photos": 3,
-          "button": "Fă o fotografie"
+          "max_photos": 3
+        },
+        {
+          "id": "foto_descriere",
+          "label": "Descrie poza în câteva cuvinte",
+          "type": "text",
+          "rows": 1,
+          "max_length": 200,
+          "placeholder": "de exemplu: cozonacul bunicii, abia scos din cuptor",
+          "show_if": {
+            "field": "foto",
+            "filled": true
+          }
         },
         {
           "id": "text",
@@ -300,11 +311,22 @@
         },
         {
           "id": "foto",
-          "label": "Fotografii cu masa și mâncarea",
+          "label": "Fotografii",
           "type": "photo",
           "max_photos": 4,
-          "help": "Fără fețe: doar masa, farfuriile, felurile.",
-          "button": "Adaugă o fotografie"
+          "help": "Fără fețe: doar masa, farfuriile, felurile."
+        },
+        {
+          "id": "foto_descriere",
+          "label": "Descrie poza în câteva cuvinte",
+          "type": "text",
+          "rows": 1,
+          "max_length": 200,
+          "placeholder": "de exemplu: cozonacul bunicii, abia scos din cuptor",
+          "show_if": {
+            "field": "foto",
+            "filled": true
+          }
         },
         {
           "id": "loc_oras",
@@ -793,13 +815,24 @@
           "label": "Sau o captură de ecran",
           "type": "photo",
           "max_photos": 2,
-          "capture": false,
-          "button": "Alege captura",
           "show_if": {
             "field": "vazut",
             "in": [
               1
             ]
+          },
+          "button": "Încarcă o captură de ecran"
+        },
+        {
+          "id": "captura_descriere",
+          "label": "Descrie poza în câteva cuvinte",
+          "type": "text",
+          "rows": 1,
+          "max_length": 200,
+          "placeholder": "de exemplu: cozonacul bunicii, abia scos din cuptor",
+          "show_if": {
+            "field": "captura",
+            "filled": true
           }
         },
         {
@@ -930,8 +963,8 @@
     }
   ],
   "profile": {
-    "title": "Profilul tău de sărbători",
-    "subtitle": "Se construiește din ce notezi: mese, locuri, feluri, emoții.",
+    "title": "Profilul tău alimentar de sărbători",
+    "subtitle": "Se conturează din ce notezi.",
     "draft_text": "Profilul se completează pe măsură ce notezi. Aici e versiunea de până acum; cea finală se deschide pe 7 ianuarie.",
     "final_text": "Așa au arătat sărbătorile tale, din ce ai notat. Mulțumim că ai ținut jurnalul!",
     "items": [
@@ -987,7 +1020,8 @@
         "label": "Felurile zilelor",
         "n": 10
       }
-    ]
+    ],
+    "teaser": "Se conturează din ce notezi. Uită-te ce ai făcut până acum."
   },
   "ai": {
     "enabled": false

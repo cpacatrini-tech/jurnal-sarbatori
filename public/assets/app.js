@@ -450,6 +450,7 @@ function pushCard() {
 function profileTeaser() {
   const p = S.cfg.profile, per = studyPeriod();
   const n = [...queue(), ...S.entries].filter((e) => !(entryTypeById(e.type) || {}).setup).length;
+  if (p.teaser) return p.teaser;
   if (per && per.day <= per.total) return `${p.subtitle || 'Se construiește din ce notezi.'} Versiunea finală, pe ${per.end.toLocaleDateString('ro-RO', { day: 'numeric', month: 'long' })}. Până acum: ${n} înregistrări.`;
   return p.subtitle || 'Se construiește din ce notezi.';
 }
@@ -672,6 +673,8 @@ function fieldInput(f) {
     case 'boolean': {
       const opts = f.type === 'boolean' ? [{ value: true, label: 'Da' }, { value: false, label: 'Nu' }] : f.options;
       const fs = el('fieldset', { class: 'optiuni' }, el('legend', { class: 'eticheta', text: f.label + (f.required ? ' *' : '') }));
+      // La întrebările cu mai multe răspunsuri se spune clar că se pot bifa mai multe.
+      if (f.type === 'multi') fs.append(el('p', { class: 'mai-multe', text: f.multi_hint || 'Poți bifa mai multe.' }));
       if (help) fs.append(help);
       // default_by_date: {"12-24": 1, "*": 8} propune o variantă după ziua de azi (luna-ziua).
       let pre = null;
@@ -704,11 +707,12 @@ function fieldInput(f) {
     case 'photo': {
       const shots = [];
       const prev = el('div', { class: 'previzualizare' });
-      const i = el('input', { id, type: 'file', accept: 'image/*', capture: f.capture === false ? null : 'environment', class: 'ascuns' });
-      const btn = el('label', { for: id, class: 'buton secundar', text: '📷 ' + (f.button || 'Fă o fotografie') });
+      // Fără "capture", telefonul lasă de ales: aparatul foto sau galeria. "capture": true deschide direct camera.
+      const i = el('input', { id, type: 'file', accept: 'image/*', multiple: true, capture: f.capture === true ? 'environment' : null, class: 'ascuns' });
+      const btn = el('label', { for: id, class: 'buton secundar foto-buton', text: '📷 ' + (f.button || 'Fă o poză sau încarc-o din telefon') });
       const redraw = () => prev.replaceChildren(...shots.map((src, k) => el('div', { class: 'foto' },
         el('img', { src, alt: '' }),
-        el('button', { type: 'button', 'aria-label': 'Șterge fotografia', text: '×', onclick: () => { shots.splice(k, 1); redraw(); } }))));
+        el('button', { type: 'button', 'aria-label': 'Șterge fotografia', text: '×', onclick: () => { shots.splice(k, 1); redraw(); wrap.dispatchEvent(new Event('change', { bubbles: true })); } }))));
       i.addEventListener('change', async () => {
         const max = f.max_photos || 3;
         for (const file of i.files) {
@@ -716,6 +720,7 @@ function fieldInput(f) {
           try { shots.push(await resizeImage(file)); } catch (e) { toast('Fotografia nu a putut fi citită.'); }
         }
         i.value = ''; redraw();
+        wrap.dispatchEvent(new Event('change', { bubbles: true }));
       });
       wrap.append(el('span', { class: 'eticheta', text: f.label + (f.required ? ' *' : '') }), help || '', btn, i, prev);
       get = () => shots.slice();
@@ -740,6 +745,8 @@ function showForm(type) {
     const c = x.f.show_if; if (!c) return true;
     const src = byId[c.field]; if (!src || !visible(src)) return false;
     const v = src.get(); const vals = Array.isArray(v) ? v : [v];
+    // "filled": true = câmpul apare când celălalt are orice răspuns (de exemplu, o descriere după o fotografie).
+    if (c.filled) return !isEmpty(v);
     return vals.some((y) => (c.in || []).includes(y));
   };
   const err = el('p', { class: 'eroare', role: 'alert' });

@@ -124,3 +124,11 @@ button.gata { margin-top: 22px; }
 
 /* Textul de acord: un rând nou în același paragraf rămâne rând nou */
 .text-acord p { white-space: pre-line; }
+
+.mai-multe { flex-basis: 100%; margin: -4px 0 6px; color: var(--gri); font-size: 13px; }
+.foto-buton { width: auto; min-height: 40px; padding: 8px 14px; font-size: 14.5px; }
+.previzualizare:empty { display: none; }
+/* Descrierea pozei stă lipită de câmpul de fotografii, ca un singur card */
+.formular .camp:has(+ .camp[data-field$="_descriere"]:not([hidden])) { margin-bottom: 0; border-bottom-left-radius: 0; border-bottom-right-radius: 0; border-bottom: 0; padding-bottom: 6px; }
+.formular .camp[data-field$="_descriere"] { border-top: 0; border-top-left-radius: 0; border-top-right-radius: 0; padding-top: 0; }
+.formular .camp[data-field$="_descriere"] .eticheta { font-size: 13.5px; font-weight: 500; color: var(--gri); }
