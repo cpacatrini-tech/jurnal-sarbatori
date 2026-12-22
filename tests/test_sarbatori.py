@@ -73,7 +73,7 @@ async def main():
         await pg.click('.card-principal')
         await pg.wait_for_selector('[data-field=moment]')
         campuri = await pg.eval_on_selector_all('.formular .camp:not([hidden])', 'e=>e.map(x=>x.dataset.field)')
-        check('pasul 1: ocazia, momentul, descrierea, fotografia', campuri == ['ocazia', 'moment', 'descriere', 'foto'], str(campuri))
+        check('pasul 1: felul mesei, descrierea, fotografia, evenimentul', campuri == ['moment', 'descriere', 'foto', 'ocazia'], str(campuri))
         check('descrierea are dictare', await pg.locator('[data-field=descriere] .dicteaza').count() == 1)
         await pg.fill('#f_descriere', 'Prânz la pensiune, cu toată familia.')
         check('fotografia: buton pentru cameră și buton pentru galerie', await pg.locator('[data-field=foto] input[capture]').count() == 1 and await pg.locator('[data-field=foto] .foto-buton').count() == 2)
