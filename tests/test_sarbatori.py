@@ -61,7 +61,7 @@ async def main():
         await pg.wait_for_selector('.card-principal')
         check('ecranul de început nu mai apare a doua oară', await pg.locator('text=Încă un pas').count() == 0)
         placi = await pg.eval_on_selector_all('.placa .placa-text', 'e=>e.map(x=>x.textContent.trim())')
-        check('celelalte capitole: Pregătiri, Online, Revezi ziua', placi == ['Pregătiri și cumpărături', 'Ce ai văzut online?', 'Revezi ziua de azi'], str(placi))
+        check('celelalte capitole: Pregătiri, Online, Revezi ziua', placi == ['Pregătiri și cumpărături', 'Ce ai văzut online?', 'Revizuiește ziua de azi'], str(placi))
         check('prima pagină: ziua, acțiunea principală, activitatea, profilul', all([await pg.locator('.zi-mare').count() == 1, 'Notează masa' in await pg.inner_text('.card-principal'), await pg.locator('.activitate .zi').count() == 7, await pg.locator('.profil-mic .cerc').count() == 1]))
         await pg.screenshot(path='/tmp/t_acasa.png', full_page=True)
 
@@ -106,7 +106,9 @@ async def main():
         # 4. Băuturile, cu alcoolul condiționat
         await pg.wait_for_selector('[data-field=bauturi]')
         check('întrebarea despre alcool e ascunsă la început', await pg.locator('[data-field=alcool_loc]').is_hidden())
-        await pg.click('[data-field=bauturi] >> text=Vin fiert')
+        await pg.click('[data-field=bauturi] >> text=Sucuri acidulate (cola, fanta)')
+        check('sucurile acidulate nu deschid întrebarea despre alcool', await pg.locator('[data-field=alcool_loc]').is_hidden())
+        await pg.click('[data-field=bauturi] >> text=Vin')
         check('alcoolul deschide întrebarea lui', await pg.locator('[data-field=alcool_loc]').is_visible())
         await pg.click('[data-field=alcool_loc] >> text=Doar pentru un toast')
         await pg.click('text=Mai departe')
@@ -185,7 +187,7 @@ async def main():
         await pg.screenshot(path='/tmp/t_profil.png', full_page=True)
 
         # Panoul: pagina de analiză
-        for v, txt in [('completare', 'Participant'), ('distributii', 'Ce masă a fost?'), ('galerie', 'Fotografii'), ('texte', 'Ciorbă de burtă'), ('participant', 'Alege un participant')]:
+        for v, txt in [('completare', 'Participant'), ('distributii', 'Ce eveniment sau ce zi e?'), ('galerie', 'Fotografii'), ('texte', 'Ciorbă de burtă'), ('participant', 'Alege un participant')]:
             await a.goto(B + '/admin/index.php?p=analiza&v=' + v)
             check(f'analiza „{v}” se deschide', txt in await a.inner_text('main'))
         await a.goto(B + '/admin/index.php?p=analiza&v=galerie')
@@ -202,16 +204,16 @@ async def main():
         open('/tmp/test_toate.xlsx', 'wb').write(x)
         import openpyxl
         wb = openpyxl.load_workbook('/tmp/test_toate.xlsx')
-        check('Excel: foile Participanți, capitolele și Texte', wb.sheetnames == ['Participanți', 'Pregătiri și cumpărături', 'Descrie o masă', 'Ce ai văzut online', 'Revezi ziua de azi', 'Texte'], str(wb.sheetnames))
+        check('Excel: foile Participanți, capitolele și Texte', wb.sheetnames == ['Participanți', 'Pregătiri și cumpărături', 'Descrie o masă', 'Ce ai văzut online', 'Revizuiește ziua de azi', 'Texte'], str(wb.sheetnames))
         pr = [[c.value for c in r] for r in wb['Participanți'].iter_rows()]
         check('Excel: participantul cu vârsta și numărul de mese', pr[1][0].startswith('P') and '30–44' in pr[1] and 'Nr. descrie o masă' in pr[0], str(pr[:2]))
         ms = [[c.value for c in r] for r in wb['Descrie o masă'].iter_rows()]
         check('Excel: mesele cu etichete (Prânz, Brașov)', len(ms) == 3 and 'Prânz' in ms[1] and 'Brașov' in ms[1], str(ms[1][:8]))
-        sr = [[c.value for c in r] for r in wb['Revezi ziua de azi'].iter_rows()]
+        sr = [[c.value for c in r] for r in wb['Revizuiește ziua de azi'].iter_rows()]
         check('Excel: nota de seară e număr', isinstance(sr[1][3], (int, float)), str(sr[1]))
 
         csv = (await (await a.request.get(B + '/admin/index.php?p=export&tip=masa&format=csv')).body()).decode('utf-8-sig')
-        check('exportul are coloanele noi', all(x in csv.splitlines()[0] for x in ['loc_oras', 'localitate', 'regim_vegetarian', 'bauturi_vin_fiert', 'alcool_loc', 'emotii_nostalgie']))
+        check('exportul are coloanele noi', all(x in csv.splitlines()[0] for x in ['loc_oras', 'localitate', 'regim_vegetarian', 'bauturi_acidulate', 'alcool_loc', 'emotii_nostalgie']))
         check('fără erori în pagină', not erori, str(erori))
         await br.close()
     print(f'\n{sum(rez)}/{len(rez)} verificări trecute.')

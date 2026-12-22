@@ -27,7 +27,7 @@
   "consent": {
     "version": "4",
     "title": "Cum funcționează",
-    "text": "Între 22 decembrie și 7 ianuarie notezi cum arată mesele tale de sărbători. Ai patru capitole:\n\n🍽️ Notează masa: câteva cuvinte, o fotografie dacă ai, și te oprești când vrei\n🛒 Pregătiri și cumpărături: gătit, copt, aranjatul mesei\n📱 Ce ai văzut online: rețete, reclame, postări despre mâncare\n🌙 Revezi ziua de azi: seara, un minut\n\nCompletezi când poți, nicio zi nu e obligatorie. Poți scrie sau dicta (dictarea o face telefonul, prin Google sau Apple, și se păstrează doar textul). Fotografiile cu masa ajută mult, dar fără fețe.\n\n🎁 La final primești profilul tău alimentar de sărbători, făcut din ce ai notat.\n\nDatele tale\nStau pe un server din România și sunt folosite doar pentru cercetarea doctorală (Universitatea din București). Apari sub un pseudonim, iar în teză nimic nu te poate identifica. Unele întrebări sunt despre băuturi (inclusiv alcool) și emoții. Din „Datele mele” poți oricând să descarci sau să ștergi ce ai trimis și să retragi acordul.\n\nÎntrebări: Paul Acatrini, cpacatrini@gmail.com",
+    "text": "Între 22 decembrie și 7 ianuarie notezi cum arată mesele tale de sărbători. Ai patru capitole:\n\n🍽️ Notează masa: câteva cuvinte, o fotografie dacă ai, și te oprești când vrei\n🛒 Pregătiri și cumpărături: gătit, copt, aranjatul mesei\n📱 Ce ai văzut online: rețete, reclame, postări despre mâncare\n🌙 Revizuiește ziua de azi: seara, un minut\n\nCompletezi când poți, nicio zi nu e obligatorie. Poți scrie sau dicta (dictarea o face telefonul, prin Google sau Apple, și se păstrează doar textul). Fotografiile cu masa ajută mult, dar fără fețe.\n\n🎁 La final primești profilul tău alimentar de sărbători, făcut din ce ai notat.\n\nDatele tale\nStau pe un server din România și sunt folosite doar pentru cercetarea doctorală (Universitatea din București). Apari sub un pseudonim, iar în teză nimic nu te poate identifica. Unele întrebări sunt despre băuturi (inclusiv alcool) și emoții. Din „Datele mele” poți oricând să descarci sau să ștergi ce ai trimis și să retragi acordul.\n\nÎntrebări: Paul Acatrini, cpacatrini@gmail.com",
     "checkbox_label": "Am peste 18 ani și sunt de acord să particip."
   },
   "entry_types": [
@@ -126,7 +126,7 @@
       "fields": [
         {
           "id": "ce",
-          "label": "Ce pregătești?",
+          "label": "Ce activitate faci?",
           "type": "choice",
           "required": true,
           "options": [
@@ -236,7 +236,7 @@
         },
         {
           "id": "ocazia",
-          "label": "Ce masă a fost?",
+          "label": "Ce eveniment sau ce zi e?",
           "type": "choice",
           "required": true,
           "default_by_date": {
@@ -533,7 +533,11 @@
             },
             {
               "value": "suc",
-              "label": "Sucuri, limonadă"
+              "label": "Sucuri naturale, limonadă"
+            },
+            {
+              "value": "acidulate",
+              "label": "Sucuri acidulate (cola, fanta)"
             },
             {
               "value": "cafea_ceai",
@@ -542,10 +546,6 @@
             {
               "value": "vin",
               "label": "Vin"
-            },
-            {
-              "value": "vin_fiert",
-              "label": "Vin fiert"
             },
             {
               "value": "bere",
@@ -581,7 +581,6 @@
             "field": "bauturi",
             "in": [
               "vin",
-              "vin_fiert",
               "bere",
               "spumant",
               "tuica",
@@ -1012,7 +1011,7 @@
           "voice": true
         }
       ],
-      "short_label": "Revezi ziua de azi",
+      "short_label": "Revizuiește ziua de azi",
       "form_title": "Hai să revedem ziua de azi",
       "intro": "Iată ce ai notat azi. Nu e nicio problemă dacă n-ai notat tot.",
       "review_today": true,
