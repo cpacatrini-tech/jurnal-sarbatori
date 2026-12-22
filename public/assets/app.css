@@ -121,3 +121,6 @@ button.gata { margin-top: 22px; }
 .tip-nou .tip-text { flex: 1; }
 .tip-nou.azi { border-color: var(--principal); background: color-mix(in srgb, var(--principal) 8%, var(--card)); }
 .azi-bifa { flex: none; font-size: 13px; font-weight: 700; color: #fff; background: var(--principal); border-radius: 999px; padding: 4px 10px; }
+
+/* Textul de acord: un rând nou în același paragraf rămâne rând nou */
+.text-acord p { white-space: pre-line; }

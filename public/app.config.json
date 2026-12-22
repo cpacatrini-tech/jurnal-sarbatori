@@ -2,7 +2,7 @@
   "app": {
     "slug": "sarbatori",
     "name": "Mesele de sărbători",
-    "intro": "Un jurnal despre mesele din vacanța de iarnă: ce se pregătește, ce se mănâncă și se bea, cine se adună la masă și ce simți.",
+    "intro": "Un jurnal de 17 zile despre mesele din vacanța de iarnă. Notezi din telefon, când ai chef, în câteva minute.",
     "add_label": "Ce vrei să notezi?",
     "period": {
       "start": "2026-12-22",
@@ -24,10 +24,10 @@
     "calendar": false
   },
   "consent": {
-    "version": "2",
-    "title": "Înainte să începi",
-    "text": "Acest jurnal face parte din cercetarea doctorală a lui Paul Acatrini, la Universitatea din București, despre mesele din vacanța de iarnă și ce spun ele despre familie, tradiție și felul în care ne raportăm la mâncare.\n\nÎntre 22 decembrie și 7 ianuarie notezi, când ai chef, pregătirile, mesele (cele de sărbătoare și cele din zilele obișnuite de vacanță), lucruri despre mâncare pe care le vezi online și, seara, câteva rânduri despre ziua de azi. Nu există o sarcină zilnică obligatorie. O masă se descrie în 4–5 minute.\n\nVei fi întrebat(ă) și despre localitate, despre băuturi (inclusiv alcool) și despre emoțiile de la masă. Poți sări peste orice întrebare care nu e marcată cu *.\n\nPoți adăuga fotografii cu masa și mâncarea. Te rugăm să nu fotografiezi fețe sau alte persoane. Poți răspunde și vorbind: telefonul transformă vorbirea în text, iar în jurnal se păstrează doar textul, nu înregistrarea. Transcrierea o face serviciul de dictare al telefonului (Google sau Apple).\n\nDatele stau pe un server din România și sunt folosite doar pentru această cercetare. În jurnal apari sub un pseudonim (de exemplu P0012). În teză și în publicații, citatele și fotografiile apar fără nimic care să te identifice.\n\nParticiparea e voluntară. Poți retrage acordul oricând din „Datele mele”, de unde poți și descărca sau șterge definitiv tot ce ai trimis.\n\nPentru întrebări: Paul Acatrini, cpacatrini@gmail.com.",
-    "checkbox_label": "Am citit informațiile de mai sus, am peste 18 ani și sunt de acord să particip."
+    "version": "3",
+    "title": "Cum funcționează",
+    "text": "Între 22 decembrie și 7 ianuarie notezi cum arată mesele tale de sărbători. Ai patru capitole:\n\n🛒 Pregătiri: cumpărături, gătit, aranjatul mesei\n🍽️ Descrie o masă: de sărbătoare sau dintr-o zi obișnuită, în 3–4 minute\n📱 Am văzut online: rețete, reclame, postări despre mâncare\n🌙 Seara, pe scurt: un minut despre cum te-ai simțit azi\n\nCompletezi când poți, nicio zi nu e obligatorie. Doar întrebările cu * trebuie completate. Poți scrie sau dicta (dictarea o face telefonul, prin Google sau Apple, și se păstrează doar textul). Pozele cu masa ajută mult, dar fără fețe.\n\n🎁 La final primești profilul tău de sărbători, făcut din ce ai notat.\n\nDatele tale\nStau pe un server din România și sunt folosite doar pentru cercetarea doctorală (Universitatea din București). Apari sub un pseudonim, iar în teză nimic nu te poate identifica. Unele întrebări sunt despre băuturi (inclusiv alcool) și emoții. Din „Datele mele” poți oricând să descarci sau să ștergi ce ai trimis și să retragi acordul.\n\nÎntrebări: Paul Acatrini, cpacatrini@gmail.com",
+    "checkbox_label": "Am peste 18 ani și sunt de acord să particip."
   },
   "entry_types": [
     {
