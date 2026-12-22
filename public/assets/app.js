@@ -632,10 +632,12 @@ function showHomeModern() {
       const n = primary.sections ? primary.sections.length : 0;
       const done = primary.sections ? primary.sections.filter((s) => sectionDone(s, e.data)).length : 0;
       const full = !primary.sections || done === n;
-      return el('button', { type: 'button', class: 'rand-masa', 'aria-label': cap(entryTitle(primary, e)) + ', deschide ca să corectezi', onclick: () => (primary.sections ? showSection(primary, e.client_uuid, 0) : null) },
+      // Notată doar în parte: „Continuă” duce la primul pas necompletat. Completă: bifă; se deschide pentru corectat.
+      const next = primary.sections ? primary.sections.findIndex((s) => !sectionDone(s, e.data)) : -1;
+      return el('button', { type: 'button', class: 'rand-masa', onclick: () => (primary.sections ? showSection(primary, e.client_uuid, next >= 0 ? next : 0) : null) },
         el('span', { class: 'rand-text' }, el('strong', { text: cap(entryTitle(primary, e)) }),
-          el('small', { text: primary.sections ? sectionSummary(primary, primary.sections[0], e.data) : summary(e) })),
-        el('span', { class: 'rand-dreapta', 'aria-hidden': 'true', text: '›' }));
+          el('small', { text: full ? sectionSummary(primary, primary.sections[0], e.data) : `Notată în parte · ${done} din ${n} pași` })),
+        el('span', { class: 'rand-dreapta' + (full ? ' gata' : ''), text: full ? '✓' : 'Continuă' }));
     })) : null;
 
   const tiles = el('div', { class: 'placi' }, ...others.map((t) => {

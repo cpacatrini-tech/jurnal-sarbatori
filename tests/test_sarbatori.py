@@ -124,14 +124,12 @@ async def main():
         await pg.click('[data-field=moment] >> text=Cină')
         await pg.click('text=Gata, atât')
         await pg.wait_for_selector('.rand-masa >> nth=1')
-        check('mesele de azi: 2, fără „Adaugă”', await pg.locator('.rand-masa').count() == 2 and await pg.locator('text=Adaugă').count() == 0)
+        check('mesele de azi: prânzul complet, cina cu „Continuă”', await pg.locator('.rand-masa').count() == 2 and await pg.locator('.rand-masa >> nth=0 >> .rand-dreapta.gata').count() == 1 and 'Continuă' in await pg.inner_text('.rand-masa >> nth=1'))
 
         # Corectarea unei mese de azi și „Completezi la fel…?”
         await pg.click('.rand-masa >> nth=1')
-        await pg.wait_for_selector('[data-field=moment]')
-        check('masa deschisă păstrează răspunsurile', await pg.locator('[data-field=moment] input:checked').count() == 1)
-        await pg.click('text=Mai departe')
         await pg.wait_for_selector('.la-fel')
+        check('„Continuă” duce la primul pas necompletat (2 din 5)', await pg.locator('.pasi i.plin').count() == 2)
         await pg.click('.la-fel button')
         check('„Da, la fel” completează locul și oamenii', await pg.input_value('#f_localitate') == 'Brașov' and await pg.locator('[data-field=unde] input:checked').count() == 1)
         await pg.click('text=Gata, atât')
