@@ -134,3 +134,7 @@ button.gata { margin-top: 22px; }
 .formular .camp[data-field$="_descriere"] .eticheta { font-size: 13.5px; font-weight: 500; color: var(--gri); }
 .foto-butoane { display: flex; gap: 8px; flex-wrap: wrap; }
 .foto-butoane .foto-buton { flex: 1 1 140px; }
+.banda-instalare { display: flex; align-items: center; gap: 8px; margin-top: calc(10px + env(safe-area-inset-top)); padding: 8px 8px 8px 14px; border-radius: 14px; background: var(--principal); color: #fff; font-size: 14px; font-weight: 600; }
+.banda-instalare span { flex: 1; }
+.banda-instalare button { width: auto; min-height: 40px; padding: 0 14px; background: #fff; color: var(--principal); font-size: 14px; }
+.banda-instalare button.inchide { background: none; color: #fff; font-size: 22px; padding: 0 8px; min-width: 40px; }

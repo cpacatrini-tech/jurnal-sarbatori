@@ -325,8 +325,9 @@ window.addEventListener('beforeinstallprompt', (e) => {
   e.preventDefault();
   installPrompt = e;
   if (S.view === 'setup') showSetup();
+  if (S.view === 'home' && S.cfg && S.cfg.app.home === 'modern') showHomeModern();
 });
-window.addEventListener('appinstalled', () => { installPrompt = null; storeSet('instalat', true); if (S.view === 'setup') showSetup(); });
+window.addEventListener('appinstalled', () => { installPrompt = null; storeSet('instalat', true); if (S.view === 'setup') showSetup(); if (S.view === 'home') showHome(); });
 
 function isStandalone() {
   return window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
@@ -673,7 +674,17 @@ function showHomeModern() {
     el('span', {}, el('strong', { text: S.cfg.profile.title || 'Profilul tău' }), el('small', { text: mirrorLines(primary)[0] || profileTeaser() }))) : null;
 
   const pending = queue().length;
+  // Pe Android, cât aplicația nu e instalată: o bandă cu butonul de instalare (dispare după instalare sau la ×).
+  const installBand = installPrompt && !isStandalone() && !storeGet('banda_instalare_inchisa') ? el('div', { class: 'banda-instalare' },
+    el('span', { text: 'Pune aplicația pe ecranul telefonului' }),
+    el('button', { type: 'button', text: 'Instalează', onclick: async () => {
+      installPrompt.prompt();
+      try { await installPrompt.userChoice; } catch (e) { /* nimic */ }
+      installPrompt = null; showHome();
+    } }),
+    el('button', { type: 'button', class: 'inchide', 'aria-label': 'Închide', text: '×', onclick: () => { storeSet('banda_instalare_inchisa', true); showHome(); } })) : null;
   screen(
+    installBand,
     el('div', { class: 'sus-acasa' },
       el('span', { text: now.toLocaleDateString('ro-RO', { weekday: 'long', day: 'numeric', month: 'long' }) }),
       el('button', { type: 'button', class: 'eu', 'aria-label': 'Datele mele', onclick: showMine, text: 'Datele mele' })),

@@ -197,3 +197,7 @@ main > h2 { margin: 16px 0 8px; }
 /* Plăcile au aceeași înălțime, bifate sau nu */
 .placi { align-items: stretch; }
 .placa { height: 100%; margin: 0; }
+
+.banda-instalare { background: #111; }
+.banda-instalare button { color: #111; }
+.banda-instalare button.inchide { color: #fff; }
