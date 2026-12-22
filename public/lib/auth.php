@@ -39,7 +39,32 @@ function pseudonym_for(int $userId): string
     return 'P' . str_pad((string)$userId, 4, '0', STR_PAD_LEFT);
 }
 
-/** Creează participanți cu cod. Codurile în clar se întorc o singură dată și nu se stochează. */
+/** Cheia cu care se criptează codurile (derivată din app_secret). */
+function code_key(): string
+{
+    return hash('sha256', 'cod-participant|' . (string)cfg('app_secret'), true);
+}
+
+/** Codul, criptat, ca administratorul să-l poată vedea din nou în panou. */
+function code_encrypt(string $code): string
+{
+    $iv = random_bytes(12);
+    $tag = '';
+    $ct = openssl_encrypt($code, 'aes-256-gcm', code_key(), OPENSSL_RAW_DATA, $iv, $tag);
+    return base64_encode($iv . $tag . $ct);
+}
+
+function code_decrypt(?string $enc): ?string
+{
+    $raw = $enc ? base64_decode($enc, true) : false;
+    if ($raw === false || strlen($raw) < 29) {
+        return null;
+    }
+    $plain = openssl_decrypt(substr($raw, 28), 'aes-256-gcm', code_key(), OPENSSL_RAW_DATA, substr($raw, 0, 12), substr($raw, 12, 16));
+    return $plain === false ? null : $plain;
+}
+
+/** Creează participanți cu cod. În baza de date: amprenta codului (pentru intrare) și codul criptat (pentru panou). */
 function create_code_participants(int $count, string $group = ''): array
 {
     $out = [];
@@ -48,7 +73,7 @@ function create_code_participants(int $count, string $group = ''): array
         q('INSERT INTO ' . t('users') . ' (code_hash, grp, created_at) VALUES (?, ?, ?)',
             [secret_hash(normalize_code($code)), $group !== '' ? $group : null, now_utc()]);
         $id = last_id();
-        q('UPDATE ' . t('users') . ' SET pseudonym = ? WHERE id = ?', [pseudonym_for($id), $id]);
+        q('UPDATE ' . t('users') . ' SET pseudonym = ?, code_enc = ? WHERE id = ?', [pseudonym_for($id), code_encrypt($code), $id]);
         $out[] = ['pseudonym' => pseudonym_for($id), 'code' => $code];
     }
     return $out;

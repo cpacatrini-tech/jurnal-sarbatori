@@ -162,49 +162,73 @@ switch ($page) {
 
     case 'participanti':
         $out = '';
-        if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['actiune'] ?? '') === 'coduri') {
+        $act = (string)($_POST['actiune'] ?? '');
+        if ($_SERVER['REQUEST_METHOD'] === 'POST' && $act === 'coduri') {
             $n = max(1, min(500, (int)($_POST['numar'] ?? 0)));
             $grp = mb_substr(trim((string)($_POST['grup'] ?? '')), 0, 50);
-            $codes = create_code_participants($n, $grp);
+            create_code_participants($n, $grp);
             admin_log('coduri_generate', "$n coduri" . ($grp ? ", grup $grp" : ''));
-            $lines = "pseudonim,cod\n";
-            $list = '';
-            foreach ($codes as $c) {
-                $lines .= "{$c['pseudonym']},{$c['code']}\n";
-                $list .= '<tr><td>' . h($c['pseudonym']) . '</td><td><code>' . h($c['code']) . '</code></td></tr>';
-            }
-            $out = '<div class="atentie"><p><strong>Codurile apar o singură dată.</strong> Serverul nu le păstrează în clar. Descarcă-le sau copiază-le acum.</p>
-                <a class="buton" download="coduri-participanti.csv" href="data:text/csv;charset=utf-8,' . rawurlencode($lines) . '">Descarcă CSV cu coduri</a>
-                <table><tr><th>Pseudonim</th><th>Cod</th></tr>' . $list . '</table></div>';
+            $out = '<p class="ok">Am generat ' . $n . ' coduri noi. Le găsești mai jos, marcate „Liber”.</p>';
         }
-        if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['actiune'] ?? '') === 'sterge') {
+        if ($_SERVER['REQUEST_METHOD'] === 'POST' && $act === 'dat') {
+            $id = (int)($_POST['id'] ?? 0);
+            $given = ($_POST['stare'] ?? '') === 'dat';
+            q('UPDATE ' . t('users') . ' SET given_at = ? WHERE id = ?', [$given ? now_utc() : null, $id]);
+            admin_log($given ? 'cod_dat' : 'cod_liber', pseudonym_for($id));
+        }
+        if ($_SERVER['REQUEST_METHOD'] === 'POST' && $act === 'sterge') {
             $id = (int)($_POST['id'] ?? 0);
             if (($_POST['confirm'] ?? '') === 'da' && $id > 0) {
                 delete_user_data($id);
                 admin_log('participant_sters', pseudonym_for($id));
-                $out = '<p class="ok">Datele participantului ' . h(pseudonym_for($id)) . ' au fost șterse.</p>';
+                $out = '<p class="ok">Participantul ' . h(pseudonym_for($id)) . ' a fost șters, cu tot cu datele lui.</p>';
             } else {
                 $out = '<p class="eroare">Bifează confirmarea ca să ștergi.</p>';
             }
         }
         $users = q_all('SELECT u.*, (SELECT COUNT(*) FROM ' . t('entries') . ' e WHERE e.user_id = u.id) nr,
                         (SELECT version FROM ' . t('consents') . ' c WHERE c.user_id = u.id AND c.withdrawn_at IS NULL ORDER BY accepted_at DESC LIMIT 1) acord
-                        FROM ' . t('users') . ' u WHERE u.deleted_at IS NULL ORDER BY u.id DESC LIMIT 1000');
+                        FROM ' . t('users') . ' u WHERE u.deleted_at IS NULL ORDER BY u.id LIMIT 1000');
+        $filter = (string)($_GET['arata'] ?? 'toate');
         $rows = '';
+        $csv = "pseudonim,cod\n";
+        $counts = ['liber' => 0, 'dat' => 0, 'intrat' => 0];
         foreach ($users as $u) {
-            $acord = $u['acord'] === null ? '<span class="gri">fără acord</span>' : ('v' . h($u['acord']) . ($u['acord'] === consent_version() ? '' : ' <span class="gri">(veche)</span>'));
-            $rows .= '<tr><td>' . h($u['pseudonym']) . '</td><td>' . h($u['grp'] ?? '') . '</td><td>' . ($u['email'] ? h($u['email']) : '<span class="gri">cod</span>') . '</td>
-                <td>' . $acord . '</td><td class="num">' . (int)$u['nr'] . '</td><td>' . h(local_time($u['last_seen_at'])) . '</td>
+            $code = $u['email'] ? null : code_decrypt($u['code_enc'] ?? null);
+            $in = $u['last_seen_at'] !== null || (int)$u['nr'] > 0 || $u['acord'] !== null;
+            $state = $in ? 'intrat' : ($u['given_at'] ? 'dat' : 'liber');
+            $counts[$state]++;
+            if ($state === 'liber' && $code) {
+                $csv .= "{$u['pseudonym']},{$code}\n";
+            }
+            if ($filter !== 'toate' && $filter !== $state) {
+                continue;
+            }
+            $label = ['liber' => '<span class="stare liber">Liber</span>', 'dat' => '<span class="stare dat">Dat</span>', 'intrat' => '<span class="stare intrat">A intrat</span>'][$state];
+            $codeCell = $u['email'] ? h($u['email']) : ($code ? '<code class="cod">' . h($code) . '</code>' : '<span class="gri">nu se mai poate afișa (generat înainte)</span>');
+            $toggle = $state === 'intrat' ? '' : '<form method="post" class="inline">' . csrf() . '<input type="hidden" name="actiune" value="dat"><input type="hidden" name="id" value="' . (int)$u['id'] . '">
+                <input type="hidden" name="stare" value="' . ($state === 'dat' ? 'liber' : 'dat') . '"><button class="' . ($state === 'dat' ? 'secundar' : '') . '">' . ($state === 'dat' ? 'Marchează liber' : 'Marchează dat') . '</button></form>';
+            $acord = $u['acord'] === null ? '<span class="gri">—</span>' : ('v' . h($u['acord']) . ($u['acord'] === consent_version() ? '' : ' <span class="gri">(veche)</span>'));
+            $rows .= '<tr class="r-' . $state . '"><td>' . h($u['pseudonym']) . '</td><td>' . $codeCell . '</td><td>' . $label . ($u['given_at'] && $state === 'dat' ? '<br><span class="gri mic">' . h(local_time($u['given_at'], 'd.m H:i')) . '</span>' : '') . '</td><td>' . $toggle . '</td>
+                <td>' . h($u['grp'] ?? '') . '</td><td>' . $acord . '</td><td class="num">' . (int)$u['nr'] . '</td><td>' . h(local_time($u['last_seen_at'])) . '</td>
                 <td><form method="post" class="inline">' . csrf() . '<input type="hidden" name="actiune" value="sterge"><input type="hidden" name="id" value="' . (int)$u['id'] . '">
-                <label class="mic"><input type="checkbox" name="confirm" value="da"> confirm</label><button class="pericol">Șterge datele</button></form></td></tr>';
+                <label class="mic"><input type="checkbox" name="confirm" value="da"> confirm</label><button class="pericol">Șterge</button></form></td></tr>';
+        }
+        $tabs = '';
+        foreach (['toate' => 'Toate (' . count($users) . ')', 'liber' => 'Libere (' . $counts['liber'] . ')', 'dat' => 'Date (' . $counts['dat'] . ')', 'intrat' => 'Au intrat (' . $counts['intrat'] . ')'] as $k => $lab) {
+            $tabs .= '<a class="' . ($k === $filter ? 'activ' : '') . '" href="?p=participanti&arata=' . $k . '">' . h($lab) . '</a>';
         }
         layout('Participanți', $out .
             '<form method="post" class="card rand">' . csrf() . '<input type="hidden" name="actiune" value="coduri">
-             <label>Câte coduri noi<input type="number" name="numar" min="1" max="500" value="10"></label>
+             <label>Câte coduri noi<input type="number" name="numar" min="1" max="500" value="5"></label>
              <label>Grup (opțional)<input name="grup" maxlength="50" placeholder="ex: pilot, val 1"></label>
              <button>Generează coduri</button></form>
-             <table><tr><th>Pseudonim</th><th>Grup</th><th>Intrare</th><th>Acord</th><th>Înreg.</th><th>Ultima vizită</th><th></th></tr>' .
-            ($rows ?: '<tr><td colspan="7">Niciun participant.</td></tr>') . '</table>');
+             <p class="gri">Când trimiți un cod cuiva, apasă „Marchează dat”. Când persoana intră în aplicație, codul trece singur la „A intrat”.
+             Un cod liber pe care nu-l mai vrei se poate șterge.</p>
+             <div class="taburi">' . $tabs . '</div>
+             <div class="scroll"><table><tr><th>Pseudonim</th><th>Cod</th><th>Stare</th><th></th><th>Grup</th><th>Acord</th><th>Înreg.</th><th>Ultima vizită</th><th></th></tr>' .
+            ($rows ?: '<tr><td colspan="9">Niciun participant aici.</td></tr>') . '</table></div>' .
+            ($counts['liber'] ? '<p><a class="buton secundar" download="coduri-libere.csv" href="data:text/csv;charset=utf-8,' . rawurlencode($csv) . '">Descarcă codurile libere (CSV)</a></p>' : ''));
 
     case 'inregistrari':
         $type = (string)($_GET['tip'] ?? '');

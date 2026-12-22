@@ -36,6 +36,10 @@ async def main():
         await a.click('text=Generează coduri')
         coduri = re.findall(r'\b[A-Z0-9]{3}-[A-Z0-9]{3}\b', await a.inner_text('main'))
         check('cod de participant scurt (6 caractere)', len(coduri) == 1, str(coduri))
+        await a.goto(B + '/admin/index.php?p=participanti')
+        check('codul se vede și după ce închizi pagina', coduri[0] in await a.inner_text('main'))
+        await a.click('button:has-text("Marchează dat")')
+        check('codul poate fi marcat „Dat”', await a.locator('.stare.dat').count() == 1)
 
         c = await br.new_context(viewport={'width': 390, 'height': 844}, is_mobile=True, has_touch=True, locale='ro-RO')
         pg = await c.new_page()
@@ -185,6 +189,9 @@ async def main():
         txt = await pg.inner_text('#app')
         check('profilul arată mesele, localitatea, emoțiile și felul zilei', all(x in txt for x in ['Mese descrise', 'Brașov', 'Bucurie', 'Sarmalele mamei']), txt[:300])
         await pg.screenshot(path='/tmp/t_profil.png', full_page=True)
+
+        await a.goto(B + '/admin/index.php?p=participanti')
+        check('după intrare, codul apare „A intrat”', await a.locator('.stare.intrat').count() == 1)
 
         # Panoul: pagina de analiză
         for v, txt in [('completare', 'Participant'), ('distributii', 'Ce eveniment sau ce zi e?'), ('galerie', 'Fotografii'), ('texte', 'Ciorbă de burtă'), ('participant', 'Alege un participant')]:

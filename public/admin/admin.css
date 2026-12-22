@@ -63,3 +63,11 @@ dd { margin: 0; }
 .grila-carduri .bare { border: 0; padding: 0; background: none; }
 .grila-carduri .bara { grid-template-columns: minmax(0, 48%) 1fr 2.5em; }
 .grila-carduri .bara span { width: auto; }
+
+/* Participanți: starea codurilor */
+code.cod { font-size: 16px; font-weight: 700; letter-spacing: .06em; background: #fff; border: 1px solid var(--linie); border-radius: 6px; padding: 2px 8px; user-select: all; }
+.stare { display: inline-block; border-radius: 999px; padding: 2px 10px; font-size: 13px; font-weight: 700; }
+.stare.liber { background: #e9f6ee; color: #1b6b3a; }
+.stare.dat { background: #fff3d6; color: #7a5200; }
+.stare.intrat { background: #e8eefc; color: #1d3f8f; }
+.mic { font-size: 12px; }

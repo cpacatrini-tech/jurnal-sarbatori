@@ -44,6 +44,11 @@ function delete_user_data(int $userId): void
     }
     // Rândul rămâne doar ca pseudonimul să nu fie refolosit; nu mai conține date personale.
     q('UPDATE ' . t('users') . ' SET email = NULL, code_hash = NULL, grp = NULL, deleted_at = ? WHERE id = ?', [now_utc(), $userId]);
+    try {
+        q('UPDATE ' . t('users') . ' SET code_enc = NULL WHERE id = ?', [$userId]);
+    } catch (Throwable $e) {
+        // Coloana apare odată cu migrarea 003; până atunci nu e nimic de șters.
+    }
 }
 
 function send_file(array $row): void
