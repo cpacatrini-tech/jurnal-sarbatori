@@ -161,6 +161,20 @@
           ]
         },
         {
+          "id": "text",
+          "label": "Descrie ce se întâmplă",
+          "type": "longtext",
+          "rows": 2,
+          "voice": true
+        },
+        {
+          "id": "foto",
+          "label": "O fotografie",
+          "type": "photo",
+          "max_photos": 3,
+          "help": "De exemplu: coșul de cumpărături, frigiderul, oala pe foc, cozonacul la copt, masa aranjată. Fără fețe."
+        },
+        {
           "id": "cu_cine",
           "label": "Cu cine?",
           "type": "multi",
@@ -187,32 +201,6 @@
               "label": "Cu alte rude sau prieteni"
             }
           ]
-        },
-        {
-          "id": "foto",
-          "label": "O fotografie",
-          "type": "photo",
-          "max_photos": 3,
-          "help": "De exemplu: coșul de cumpărături, frigiderul, oala pe foc, cozonacul la copt, masa aranjată. Fără fețe."
-        },
-        {
-          "id": "foto_descriere",
-          "label": "Ce se vede în fotografie?",
-          "type": "text",
-          "rows": 1,
-          "max_length": 200,
-          "placeholder": "de exemplu: cozonacul, abia scos din cuptor",
-          "show_if": {
-            "field": "foto",
-            "filled": true
-          }
-        },
-        {
-          "id": "text",
-          "label": "Descrie ce se întâmplă",
-          "type": "longtext",
-          "rows": 3,
-          "voice": true
         }
       ],
       "short_label": "Pregătiri și cumpărături"
@@ -905,18 +893,6 @@
           },
           "camera": false,
           "button": "Alege captura de ecran"
-        },
-        {
-          "id": "captura_descriere",
-          "label": "Ce se vede în fotografie?",
-          "type": "text",
-          "rows": 1,
-          "max_length": 200,
-          "placeholder": "de exemplu: rețeta unui cozonac fără zahăr",
-          "show_if": {
-            "field": "captura",
-            "filled": true
-          }
         },
         {
           "id": "ce_era",

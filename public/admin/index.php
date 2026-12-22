@@ -690,7 +690,7 @@ function analysis_page(): void
                 if ($f['type'] !== 'photo') {
                     continue;
                 }
-                $desc = (string)($r['data'][$f['id'] . '_descriere'] ?? $r['data']['descriere'] ?? '');
+                $desc = (string)($r['data'][$f['id'] . '_descriere'] ?? $r['data']['descriere'] ?? $r['data']['text'] ?? '');
                 foreach ((array)($r['data'][$f['id']] ?? []) as $fid) {
                     $items .= '<figure><a href="?p=fisier&id=' . (int)$fid . '" target="_blank" rel="noopener"><img src="?p=fisier&id=' . (int)$fid . '" alt="" loading="lazy"></a>
                         <figcaption><b>' . h($r['pseudonym']) . '</b> · ' . h(local_time($r['created_at'], 'd.m H:i')) . '<br>' . h(implode(' · ', array_filter($caption))) .
