@@ -40,3 +40,26 @@ img.mini { width: 56px; height: 56px; object-fit: cover; border-radius: 6px; mar
 .gri { color: var(--gri); }
 .atentie { background: #fff6e8; border: 1px solid #f1d4a6; border-radius: 10px; padding: 14px; margin-bottom: 18px; }
 code { background: #efedf6; padding: 1px 5px; border-radius: 4px; }
+
+/* Analiză */
+table.grila th.zi, table.grila td.zi { text-align: center; min-width: 34px; padding: 4px; }
+td.zi.plin { background: #e9f6ee; font-weight: 700; }
+td.zi.gol { background: #fdeeee; }
+td.zi.viitor { background: #fff; }
+td.atentie { background: #fff6d6; }
+.grila-carduri { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px; }
+.grila-carduri .card h2 { margin-top: 0; font-size: 16px; }
+.bara span a { color: inherit; }
+.galerie { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
+.galerie figure { margin: 0; background: #fff; border: 1px solid var(--linie); border-radius: 10px; overflow: hidden; }
+.galerie img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; display: block; }
+.galerie figcaption { padding: 8px 10px; font-size: 13px; }
+ul.texte { padding-left: 18px; }
+ul.texte li { margin-bottom: 6px; }
+.eticheta { display: inline-block; background: var(--fond); border: 1px solid var(--linie); border-radius: 999px; padding: 1px 8px; font-size: 13px; margin: 2px 0; }
+dl { display: grid; grid-template-columns: minmax(120px, 30%) 1fr; gap: 4px 12px; margin: 8px 0 0; }
+dt { color: var(--gri); }
+dd { margin: 0; }
+.grila-carduri .bare { border: 0; padding: 0; background: none; }
+.grila-carduri .bara { grid-template-columns: minmax(0, 48%) 1fr 2.5em; }
+.grila-carduri .bara span { width: auto; }

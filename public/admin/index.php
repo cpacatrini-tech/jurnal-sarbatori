@@ -63,7 +63,7 @@ function layout(string $title, string $body): void
     $app = h(app_def()['app']['name'] ?? 'Aplicație');
     $nav = '';
     if (!empty($_SESSION['admin'])) {
-        foreach (['acasa' => 'Prezentare', 'participanti' => 'Participanți', 'inregistrari' => 'Înregistrări',
+        foreach (['acasa' => 'Prezentare', 'analiza' => 'Analiză', 'participanti' => 'Participanți', 'inregistrari' => 'Înregistrări',
                      'export' => 'Export', 'notificari' => 'Notificări', 'baza' => 'Bază de date', 'jurnal' => 'Jurnal admin'] as $p => $label) {
             if ($p === 'notificari' && empty(app_def()['reminder']['push'])) {
                 continue;
@@ -254,6 +254,9 @@ switch ($page) {
         layout('Înregistrări', '<div class="taburi">' . $tabs . '</div><p class="gri">Ultimele 200. Pentru analiză folosește exportul.</p>
             <div class="scroll"><table><tr>' . $head . '</tr>' . ($body ?: '<tr><td colspan="99">Nimic încă.</td></tr>') . '</table></div>');
 
+    case 'analiza':
+        analysis_page();
+
     case 'fisier':
         $row = q_one('SELECT * FROM ' . t('files') . ' WHERE id = ?', [(int)($_GET['id'] ?? 0)]);
         if (!$row) {
@@ -441,3 +444,347 @@ function export_all_json(): void
         JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
     exit;
 }
+
+// ---------- Analiză (fără AI): completare, distribuții, galerie, cronologie, texte ----------
+
+/** Etichetele opțiunilor unui câmp, după valoare. */
+function option_map(array $f): array
+{
+    $m = [];
+    foreach ($f['options'] ?? [] as $o) {
+        $m[(string)$o['value']] = $o['label'];
+    }
+    if (($f['type'] ?? '') === 'boolean') {
+        $m = ['1' => 'Da', '' => 'Nu', 'true' => 'Da', 'false' => 'Nu'];
+    }
+    return $m;
+}
+
+function field_text(array $f, $v): string
+{
+    if ($v === null || $v === '' || $v === []) {
+        return '';
+    }
+    if (in_array($f['type'], ['choice', 'multi', 'boolean'], true)) {
+        $m = option_map($f);
+        return implode(', ', array_map(fn($x) => $m[is_bool($x) ? ($x ? 'true' : 'false') : (string)$x] ?? (string)$x, (array)$v));
+    }
+    if ($f['type'] === 'photo') {
+        $n = count((array)$v);
+        return $n === 1 ? '1 fotografie' : "$n fotografii";
+    }
+    return is_array($v) ? implode(', ', $v) : (string)$v;
+}
+
+/** Înregistrările participanților cu acord activ, decodate. */
+function analysis_rows(?string $type = null, ?int $userId = null): array
+{
+    $where = consented_where() . ' AND e.deleted_at IS NULL';
+    $args = [];
+    if ($type) {
+        $where .= ' AND e.type = ?';
+        $args[] = $type;
+    }
+    if ($userId) {
+        $where .= ' AND e.user_id = ?';
+        $args[] = $userId;
+    }
+    $rows = q_all('SELECT e.id, e.user_id, e.type, e.data, e.created_at, u.pseudonym FROM ' . t('entries') . ' e JOIN ' . t('users') . " u ON u.id = e.user_id
+                   WHERE $where ORDER BY e.created_at", $args);
+    foreach ($rows as &$r) {
+        $r['data'] = json_decode($r['data'], true) ?: [];
+    }
+    return $rows;
+}
+
+function analysis_page(): void
+{
+    $def = app_def();
+    $types = [];
+    foreach ($def['entry_types'] as $tp) {
+        $types[$tp['id']] = $tp;
+    }
+    $v = (string)($_GET['v'] ?? 'completare');
+    $tabs = '';
+    foreach (['completare' => 'Completare', 'distributii' => 'Pe ocazii și răspunsuri', 'galerie' => 'Fotografii', 'texte' => 'Texte', 'participant' => 'Un participant'] as $k => $label) {
+        $tabs .= '<a class="' . ($k === $v ? 'activ' : '') . '" href="?p=analiza&v=' . $k . '">' . h($label) . '</a>';
+    }
+    $tabs = '<div class="taburi">' . $tabs . '</div>';
+    $primary = $types[$def['app']['primary'] ?? ''] ?? reset($types);
+
+    if ($v === 'export-texte') {
+        // Un rând pe răspuns text: se importă în NVivo, MAXQDA sau Atlas.ti ca tabel (cazuri = participanți).
+        $slug = (string)($def['app']['slug'] ?? 'app');
+        header('Content-Type: text/csv; charset=utf-8');
+        header('Content-Disposition: attachment; filename="' . $slug . '_texte.csv"');
+        $out = fopen('php://output', 'w');
+        fwrite($out, "\xEF\xBB\xBF");
+        $occ = $primary['title_field'] ?? null;
+        fputcsv($out, ['participant', 'data', 'ora', 'tip', 'ocazia', 'momentul', 'intrebare', 'text']);
+        foreach (analysis_rows() as $r) {
+            $tp = $types[$r['type']] ?? null;
+            if (!$tp || !empty($tp['setup'])) {
+                continue;
+            }
+            $ocazia = '';
+            $moment = '';
+            foreach ($tp['fields'] as $f) {
+                if ($f['id'] === 'ocazia') {
+                    $ocazia = field_text($f, $r['data']['ocazia'] ?? null);
+                }
+                if ($occ && $f['id'] === $occ) {
+                    $moment = field_text($f, $r['data'][$occ] ?? null);
+                }
+            }
+            foreach ($tp['fields'] as $f) {
+                if (!in_array($f['type'], ['text', 'longtext'], true)) {
+                    continue;
+                }
+                $txt = trim((string)($r['data'][$f['id']] ?? ''));
+                if ($txt === '') {
+                    continue;
+                }
+                fputcsv($out, [$r['pseudonym'], local_time($r['created_at'], 'Y-m-d'), local_time($r['created_at'], 'H:i'), $tp['label'], $ocazia, $moment, $f['label'], $txt]);
+            }
+        }
+        fclose($out);
+        exit;
+    }
+
+    if ($v === 'completare') {
+        $p = $def['app']['period'] ?? null;
+        $tz = new DateTimeZone(LOCAL_TZ);
+        $start = $p ? new DateTime($p['start'], $tz) : new DateTime('-13 days', $tz);
+        $end = $p ? new DateTime($p['end'], $tz) : new DateTime('now', $tz);
+        $today = new DateTime('today', $tz);
+        $days = [];
+        for ($d = clone $start; $d <= $end; $d->modify('+1 day')) {
+            $days[] = $d->format('Y-m-d');
+        }
+        $users = q_all('SELECT u.id, u.pseudonym, u.last_seen_at FROM ' . t('users') . ' u WHERE ' . consented_where() . ' ORDER BY u.pseudonym');
+        $grid = [];
+        $byType = [];
+        foreach (analysis_rows() as $r) {
+            if (!empty($types[$r['type']]['setup'])) {
+                continue;
+            }
+            $day = local_time($r['created_at'], 'Y-m-d');
+            $grid[$r['user_id']][$day] = ($grid[$r['user_id']][$day] ?? 0) + 1;
+            $byType[$r['user_id']][$r['type']] = ($byType[$r['user_id']][$r['type']] ?? 0) + 1;
+        }
+        $head = '<th>Participant</th>';
+        foreach ($days as $d) {
+            $head .= '<th class="zi">' . h(date('d.m', strtotime($d))) . '</th>';
+        }
+        $head .= '<th>Total</th>';
+        foreach ($types as $tp) {
+            if (empty($tp['setup'])) {
+                $head .= '<th>' . h($tp['short_label'] ?? $tp['label']) . '</th>';
+            }
+        }
+        $head .= '<th>Ultima zi cu ceva</th>';
+        $body = '';
+        foreach ($users as $u) {
+            $row = '<td><a href="?p=analiza&v=participant&u=' . (int)$u['id'] . '">' . h($u['pseudonym']) . '</a></td>';
+            $total = 0;
+            $last = null;
+            foreach ($days as $d) {
+                $n = $grid[$u['id']][$d] ?? 0;
+                $total += $n;
+                if ($n) {
+                    $last = $d;
+                }
+                $cls = $n ? 'plin' : ($d <= $today->format('Y-m-d') ? 'gol' : 'viitor');
+                $row .= '<td class="zi ' . $cls . '">' . ($n ?: '') . '</td>';
+            }
+            $row .= '<td class="num">' . $total . '</td>';
+            foreach ($types as $tp) {
+                if (empty($tp['setup'])) {
+                    $row .= '<td class="num">' . (int)($byType[$u['id']][$tp['id']] ?? 0) . '</td>';
+                }
+            }
+            $quiet = $last === null || (new DateTime($last, $tz))->diff($today)->days >= 2;
+            $row .= '<td' . ($quiet ? ' class="atentie"' : '') . '>' . ($last ? h(date('d.m', strtotime($last))) : 'nimic încă') . ($quiet ? ' · fără înregistrări de 2 zile' : '') . '</td>';
+            $body .= '<tr>' . $row . '</tr>';
+        }
+        layout('Analiză', $tabs . '<p class="gri">Numărul de înregistrări pe zi, pentru fiecare participant cu acord activ. Galben: nicio înregistrare în ultimele 2 zile.</p>
+            <div class="scroll"><table class="grila"><tr>' . $head . '</tr>' . ($body ?: '<tr><td colspan="99">Niciun participant cu acord încă.</td></tr>') . '</table></div>
+            <p><a class="buton secundar" href="?p=analiza&v=export-texte">Descarcă textele pentru NVivo, MAXQDA sau Atlas.ti (CSV)</a></p>');
+    }
+
+    if ($v === 'distributii') {
+        $tid = (string)($_GET['tip'] ?? $primary['id']);
+        $tp = $types[$tid] ?? $primary;
+        $filterField = (string)($_GET['f'] ?? '');
+        $filterValue = $_GET['val'] ?? null;
+        $rows = analysis_rows($tp['id']);
+        $fdef = null;
+        foreach ($tp['fields'] as $f) {
+            if ($f['id'] === $filterField) {
+                $fdef = $f;
+            }
+        }
+        if ($fdef && $filterValue !== null) {
+            $rows = array_values(array_filter($rows, fn($r) => in_array((string)$filterValue, array_map('strval', (array)($r['data'][$fdef['id']] ?? [])), true)));
+        }
+        $typeTabs = '';
+        foreach ($types as $t2) {
+            if (empty($t2['setup'])) {
+                $typeTabs .= '<a class="' . ($t2['id'] === $tp['id'] ? 'activ' : '') . '" href="?p=analiza&v=distributii&tip=' . h($t2['id']) . '">' . h($t2['label']) . '</a>';
+            }
+        }
+        $blocks = '';
+        foreach ($tp['fields'] as $f) {
+            if (!in_array($f['type'], ['choice', 'multi', 'boolean', 'scale'], true)) {
+                continue;
+            }
+            $count = [];
+            $answered = 0;
+            foreach ($rows as $r) {
+                $val = $r['data'][$f['id']] ?? null;
+                if ($val === null || $val === '' || $val === []) {
+                    continue;
+                }
+                $answered++;
+                foreach ((array)$val as $x) {
+                    $k = is_bool($x) ? ($x ? 'true' : 'false') : (string)$x;
+                    $count[$k] = ($count[$k] ?? 0) + 1;
+                }
+            }
+            arsort($count);
+            $map = option_map($f);
+            $max = max(array_merge([1], array_values($count)));
+            $lines = '';
+            foreach ($count as $k => $n) {
+                $label = $f['type'] === 'scale' ? (string)$k : ($map[(string)$k] ?? (string)$k);
+                $link = '?p=analiza&v=distributii&tip=' . h($tp['id']) . '&f=' . h($f['id']) . '&val=' . rawurlencode((string)$k);
+                $lines .= '<div class="bara"><span><a href="' . $link . '" title="Arată doar aceste înregistrări">' . h($label) . '</a></span><meter min="0" max="' . $max . '" value="' . $n . '"></meter><b>' . $n . '</b></div>';
+            }
+            $blocks .= '<div class="card"><h2>' . h($f['label']) . '</h2><p class="gri">' . $answered . ' din ' . count($rows) . ' au răspuns' . ($f['type'] === 'multi' ? ' (se puteau bifa mai multe)' : '') . '</p><div class="bare">' . ($lines ?: '<p class="gri">Nimic încă.</p>') . '</div></div>';
+        }
+        $filterNote = '';
+        if ($fdef && $filterValue !== null) {
+            $map = option_map($fdef);
+            $filterNote = '<p class="atentie">Doar înregistrările cu „' . h($fdef['label']) . '” = ' . h($map[(string)$filterValue] ?? (string)$filterValue) . ' (' . count($rows) . '). <a href="?p=analiza&v=distributii&tip=' . h($tp['id']) . '">Arată toate</a></p>';
+        }
+        layout('Analiză', $tabs . '<div class="taburi">' . $typeTabs . '</div>' . $filterNote .
+            '<p class="gri">Apasă pe un răspuns ca să vezi doar înregistrările care îl au, de exemplu doar mesele de Crăciun.</p><div class="grila-carduri">' . $blocks . '</div>');
+    }
+
+    if ($v === 'galerie') {
+        $items = '';
+        foreach (analysis_rows() as $r) {
+            $tp = $types[$r['type']] ?? null;
+            if (!$tp) {
+                continue;
+            }
+            $caption = [];
+            foreach (['ocazia', $tp['title_field'] ?? ''] as $cf) {
+                foreach ($tp['fields'] as $f) {
+                    if ($cf && $f['id'] === $cf) {
+                        $caption[] = field_text($f, $r['data'][$cf] ?? null);
+                    }
+                }
+            }
+            foreach ($tp['fields'] as $f) {
+                if ($f['type'] !== 'photo') {
+                    continue;
+                }
+                $desc = (string)($r['data'][$f['id'] . '_descriere'] ?? $r['data']['descriere'] ?? '');
+                foreach ((array)($r['data'][$f['id']] ?? []) as $fid) {
+                    $items .= '<figure><a href="?p=fisier&id=' . (int)$fid . '" target="_blank" rel="noopener"><img src="?p=fisier&id=' . (int)$fid . '" alt="" loading="lazy"></a>
+                        <figcaption><b>' . h($r['pseudonym']) . '</b> · ' . h(local_time($r['created_at'], 'd.m H:i')) . '<br>' . h(implode(' · ', array_filter($caption))) .
+                        ($desc !== '' ? '<br><i>' . h(mb_substr($desc, 0, 140)) . '</i>' : '') . '</figcaption></figure>';
+                }
+            }
+        }
+        layout('Analiză', $tabs . '<p class="gri">Toate fotografiile, în ordinea în care au fost făcute. Apasă pe una ca s-o vezi mare.</p><div class="galerie">' . ($items ?: '<p>Nicio fotografie încă.</p>') . '</div>');
+    }
+
+    if ($v === 'texte') {
+        $tid = (string)($_GET['tip'] ?? $primary['id']);
+        $tp = $types[$tid] ?? $primary;
+        $typeTabs = '';
+        foreach ($types as $t2) {
+            if (empty($t2['setup'])) {
+                $typeTabs .= '<a class="' . ($t2['id'] === $tp['id'] ? 'activ' : '') . '" href="?p=analiza&v=texte&tip=' . h($t2['id']) . '">' . h($t2['label']) . '</a>';
+            }
+        }
+        $rows = analysis_rows($tp['id']);
+        $blocks = '';
+        foreach ($tp['fields'] as $f) {
+            if (!in_array($f['type'], ['text', 'longtext'], true)) {
+                continue;
+            }
+            $list = '';
+            $words = [];
+            foreach ($rows as $r) {
+                $txt = trim((string)($r['data'][$f['id']] ?? ''));
+                if ($txt === '') {
+                    continue;
+                }
+                $list .= '<li><span class="gri">' . h($r['pseudonym']) . ' · ' . h(local_time($r['created_at'], 'd.m')) . '</span> ' . h($txt) . '</li>';
+                foreach (preg_split('/[^\p{L}\-]+/u', mb_strtolower($txt)) as $w) {
+                    if (mb_strlen($w) >= 4 && !in_array($w, ['pentru', 'care', 'este', 'sunt', 'fost', 'făcut', 'foarte', 'doar', 'mult', 'acasă', 'după', 'când', 'avut', 'mâncat'], true)) {
+                        $words[$w] = ($words[$w] ?? 0) + 1;
+                    }
+                }
+            }
+            if ($list === '') {
+                continue;
+            }
+            arsort($words);
+            $top = '';
+            foreach (array_slice($words, 0, 15, true) as $w => $n) {
+                if ($n > 1) {
+                    $top .= '<span class="eticheta">' . h($w) . ' · ' . $n . '</span> ';
+                }
+            }
+            $blocks .= '<div class="card"><h2>' . h($f['label']) . '</h2>' . ($top ? '<p>Cuvinte care se repetă: ' . $top . '</p>' : '') . '<ul class="texte">' . $list . '</ul></div>';
+        }
+        layout('Analiză', $tabs . '<div class="taburi">' . $typeTabs . '</div>' . ($blocks ?: '<p>Niciun text încă.</p>') .
+            '<p><a class="buton secundar" href="?p=analiza&v=export-texte">Descarcă toate textele (CSV)</a></p>');
+    }
+
+    // Un participant: cronologia lui
+    $uid = (int)($_GET['u'] ?? 0);
+    $users = q_all('SELECT u.id, u.pseudonym FROM ' . t('users') . ' u WHERE ' . consented_where() . ' ORDER BY u.pseudonym');
+    $pick = '';
+    foreach ($users as $u) {
+        $pick .= '<a class="' . ($u['id'] == $uid ? 'activ' : '') . '" href="?p=analiza&v=participant&u=' . (int)$u['id'] . '">' . h($u['pseudonym']) . '</a>';
+    }
+    $timeline = '';
+    if ($uid) {
+        $lastDay = '';
+        foreach (analysis_rows(null, $uid) as $r) {
+            $tp = $types[$r['type']] ?? null;
+            if (!$tp) {
+                continue;
+            }
+            $day = local_time($r['created_at'], 'l, d.m');
+            if ($day !== $lastDay) {
+                $timeline .= '<h2>' . h(local_time($r['created_at'], 'd.m.Y')) . '</h2>';
+                $lastDay = $day;
+            }
+            $items = '';
+            foreach ($tp['fields'] as $f) {
+                $txt = field_text($f, $r['data'][$f['id']] ?? null);
+                if ($txt === '') {
+                    continue;
+                }
+                if ($f['type'] === 'photo') {
+                    $txt = '';
+                    foreach ((array)$r['data'][$f['id']] as $fid) {
+                        $txt .= '<a href="?p=fisier&id=' . (int)$fid . '" target="_blank" rel="noopener"><img src="?p=fisier&id=' . (int)$fid . '" alt="" class="mini"></a>';
+                    }
+                    $items .= '<dt>' . h($f['label']) . '</dt><dd>' . $txt . '</dd>';
+                } else {
+                    $items .= '<dt>' . h($f['label']) . '</dt><dd>' . h($txt) . '</dd>';
+                }
+            }
+            $timeline .= '<div class="card"><b>' . h(local_time($r['created_at'], 'H:i')) . ' · ' . h($tp['label']) . '</b><dl>' . $items . '</dl></div>';
+        }
+    }
+    layout('Analiză', $tabs . '<div class="taburi">' . ($pick ?: '<span>Niciun participant cu acord.</span>') . '</div>' . ($uid ? ($timeline ?: '<p>Nicio înregistrare încă.</p>') : '<p>Alege un participant.</p>'));
+}
+

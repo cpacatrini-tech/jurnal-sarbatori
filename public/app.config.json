@@ -27,7 +27,7 @@
   "consent": {
     "version": "4",
     "title": "Cum funcționează",
-    "text": "Între 22 decembrie și 7 ianuarie notezi cum arată mesele tale de sărbători. Ai patru capitole:\n\n🍽️ Notează masa: o fotografie și câteva întrebări; te oprești când vrei\n🛒 Pregătiri și cumpărături: gătit, copt, aranjatul mesei\n📱 Ce ai văzut online: rețete, reclame, postări despre mâncare\n🌙 Revezi ziua de azi: seara, un minut\n\nCompletezi când poți, nicio zi nu e obligatorie. Poți scrie sau dicta (dictarea o face telefonul, prin Google sau Apple, și se păstrează doar textul). Fotografiile cu masa ajută mult, dar fără fețe.\n\n🎁 La final primești profilul tău alimentar de sărbători, făcut din ce ai notat.\n\nDatele tale\nStau pe un server din România și sunt folosite doar pentru cercetarea doctorală (Universitatea din București). Apari sub un pseudonim, iar în teză nimic nu te poate identifica. Unele întrebări sunt despre băuturi (inclusiv alcool) și emoții. Din „Datele mele” poți oricând să descarci sau să ștergi ce ai trimis și să retragi acordul.\n\nÎntrebări: Paul Acatrini, cpacatrini@gmail.com",
+    "text": "Între 22 decembrie și 7 ianuarie notezi cum arată mesele tale de sărbători. Ai patru capitole:\n\n🍽️ Notează masa: câteva cuvinte, o fotografie dacă ai, și te oprești când vrei\n🛒 Pregătiri și cumpărături: gătit, copt, aranjatul mesei\n📱 Ce ai văzut online: rețete, reclame, postări despre mâncare\n🌙 Revezi ziua de azi: seara, un minut\n\nCompletezi când poți, nicio zi nu e obligatorie. Poți scrie sau dicta (dictarea o face telefonul, prin Google sau Apple, și se păstrează doar textul). Fotografiile cu masa ajută mult, dar fără fețe.\n\n🎁 La final primești profilul tău alimentar de sărbători, făcut din ce ai notat.\n\nDatele tale\nStau pe un server din România și sunt folosite doar pentru cercetarea doctorală (Universitatea din București). Apari sub un pseudonim, iar în teză nimic nu te poate identifica. Unele întrebări sunt despre băuturi (inclusiv alcool) și emoții. Din „Datele mele” poți oricând să descarci sau să ștergi ce ai trimis și să retragi acordul.\n\nÎntrebări: Paul Acatrini, cpacatrini@gmail.com",
     "checkbox_label": "Am peste 18 ani și sunt de acord să particip."
   },
   "entry_types": [
@@ -231,24 +231,21 @@
       "thanks": "Mulțumim! Masa a fost salvată.",
       "fields": [
         {
-          "id": "foto",
-          "label": "O fotografie cu masa",
-          "type": "photo",
-          "max_photos": 4,
-          "help": "Fără fețe: doar masa, farfuriile, felurile.",
-          "button": "Fă o fotografie sau alege una din telefon"
+          "id": "descriere",
+          "label": "Descrie masa în câteva cuvinte",
+          "type": "longtext",
+          "rows": 2,
+          "voice": true,
+          "max_length": 1000,
+          "placeholder": "de exemplu: cina cu părinții, sarmale și cozonac"
         },
         {
-          "id": "foto_descriere",
-          "label": "Ce se vede în fotografie?",
-          "type": "text",
-          "rows": 1,
-          "max_length": 200,
-          "placeholder": "de exemplu: sarmale și mămăligă, pe masa mare",
-          "show_if": {
-            "field": "foto",
-            "filled": true
-          }
+          "id": "foto",
+          "label": "Ai și o fotografie?",
+          "type": "photo",
+          "max_photos": 4,
+          "help": "Opțional. Fără fețe: doar masa, farfuriile, felurile.",
+          "button": "Fă o fotografie sau alege una din telefon"
         },
         {
           "id": "ocazia",
@@ -741,7 +738,7 @@
       "title_default": "masa",
       "home_eyebrow": "Ești la masă?",
       "home_title": "Notează masa",
-      "home_note": "O fotografie, apoi câteva întrebări. Te oprești când vrei.",
+      "home_note": "Câteva cuvinte și, dacă ai, o fotografie. Te oprești când vrei.",
       "home_today": "Mesele de azi",
       "quick_title": "Notează masa",
       "quick_intro": "Masa se salvează de la primul pas. Te poți opri oricând.",
@@ -761,12 +758,12 @@
         {
           "id": "context",
           "title": "Contextul",
-          "hint": "Ocazia, momentul, fotografia",
+          "hint": "Descrierea, ocazia, momentul, fotografia",
           "fields": [
+            "descriere",
             "ocazia",
             "moment",
-            "foto",
-            "foto_descriere"
+            "foto"
           ]
         },
         {

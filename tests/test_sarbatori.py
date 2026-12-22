@@ -69,7 +69,9 @@ async def main():
         await pg.click('.card-principal')
         await pg.wait_for_selector('[data-field=moment]')
         campuri = await pg.eval_on_selector_all('.formular .camp:not([hidden])', 'e=>e.map(x=>x.dataset.field)')
-        check('pasul 1 are doar fotografia, ocazia și momentul', campuri == ['foto', 'ocazia', 'moment'], str(campuri))
+        check('pasul 1: descrierea în cuvinte, fotografia, ocazia, momentul', campuri == ['descriere', 'foto', 'ocazia', 'moment'], str(campuri))
+        check('descrierea are dictare', await pg.locator('[data-field=descriere] .dicteaza').count() == 1)
+        await pg.fill('#f_descriere', 'Prânz la pensiune, cu toată familia.')
         check('bara de pași: 1 din 5', await pg.locator('.pasi i').count() == 5 and await pg.locator('.pasi i.plin').count() == 1)
         bifat = await pg.eval_on_selector('[data-field=ocazia]', 'e=>[...e.querySelectorAll("input")].findIndex(i=>i.checked)')
         check('ocazia e propusă după dată', bifat >= 0, str(bifat))
@@ -91,7 +93,7 @@ async def main():
 
         # 3. Mâncarea
         await pg.wait_for_selector('#f_feluri')
-        check('textele au cel puțin 2 rânduri (în afară de descrierea pozei)', await pg.eval_on_selector_all('#app input:not([type]):not([id$=_descriere]), #app input[type=text]:not([id$=_descriere])', 'e=>e.length') == 0)
+        check('textele au cel puțin 2 rânduri', await pg.eval_on_selector_all('#app input:not([type]):not([id$=_descriere]), #app input[type=text]:not([id$=_descriere])', 'e=>e.length') == 0)
         await pg.fill('#f_feluri', 'Ciorbă de burtă, sarmale, cozonac cu nucă.')
         await pg.click('[data-field=regim] >> text=Vegetarian sau vegan')
         await pg.click('text=Mai departe')
@@ -176,6 +178,18 @@ async def main():
         txt = await pg.inner_text('#app')
         check('profilul arată mesele, localitatea, emoțiile și felul zilei', all(x in txt for x in ['Mese descrise', 'Brașov', 'Bucurie', 'Sarmalele mamei']), txt[:300])
         await pg.screenshot(path='/tmp/t_profil.png', full_page=True)
+
+        # Panoul: pagina de analiză
+        for v, txt in [('completare', 'Participant'), ('distributii', 'Ce masă a fost?'), ('galerie', 'Fotografii'), ('texte', 'Ciorbă de burtă'), ('participant', 'Alege un participant')]:
+            await a.goto(B + '/admin/index.php?p=analiza&v=' + v)
+            check(f'analiza „{v}” se deschide', txt in await a.inner_text('main'))
+        await a.goto(B + '/admin/index.php?p=analiza&v=distributii&tip=masa&f=moment&val=2')
+        check('filtrul pe un răspuns (doar prânzurile)', 'Doar înregistrările' in await a.inner_text('main'))
+        await a.goto(B + '/admin/index.php?p=analiza&v=completare')
+        await a.click('table.grila a >> nth=0')
+        check('cronologia unui participant', 'Prânz la pensiune' in await a.inner_text('main'))
+        texte = (await (await a.request.get(B + '/admin/index.php?p=analiza&v=export-texte')).body()).decode('utf-8-sig')
+        check('exportul de texte pentru NVivo/MAXQDA', texte.splitlines()[0].startswith('participant,data,ora,tip,ocazia') and 'Ciorbă de burtă' in texte)
 
         csv = (await (await a.request.get(B + '/admin/index.php?p=export&tip=masa&format=csv')).body()).decode('utf-8-sig')
         check('exportul are coloanele noi', all(x in csv.splitlines()[0] for x in ['loc_oras', 'localitate', 'regim_vegetarian', 'bauturi_vin_fiert', 'alcool_loc', 'emotii_nostalgie']))
