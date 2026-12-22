@@ -182,3 +182,14 @@ main > h2 { margin: 16px 0 8px; }
 .profil-mic { margin-top: 14px; padding: 10px 12px; }
 .cerc { width: 44px; height: 44px; }
 .cerc > span { width: 35px; height: 35px; font-size: 11px; }
+
+/* Întrebările, fiecare în cardul ei; butonul de mers mai departe vine la capăt, nu lipit de ecran */
+.formular .camp { background: #fff; border: 1px solid #e3e3e3; border-radius: 18px; padding: 14px 14px 16px; margin-bottom: 12px; box-shadow: 0 1px 2px rgba(0, 0, 0, .04); }
+.formular .camp[hidden] { display: none; }
+.formular .camp .eticheta { margin-bottom: 4px; }
+.formular .camp .optiuni legend.eticheta { margin-bottom: 4px; }
+.formular .camp .mai-multe, .formular .camp .ajutor { margin: 0 0 10px; }
+.formular .camp:has(+ .camp[data-field$="_descriere"]:not([hidden])) { margin-bottom: 0; border-bottom: 0; border-radius: 18px 18px 0 0; box-shadow: none; padding-bottom: 8px; }
+.formular .camp[data-field$="_descriere"] { border-top: 0; border-radius: 0 0 18px 18px; padding-top: 0; }
+.camp.lipsa { border-color: #b3261e; }
+.bara-salvare, .bara-salvare.doua { position: static; background: none; backdrop-filter: none; border-top: 0; padding: 8px 0 calc(16px + env(safe-area-inset-bottom)); margin-top: 4px; }
