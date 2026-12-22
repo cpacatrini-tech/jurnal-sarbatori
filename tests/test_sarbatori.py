@@ -72,6 +72,11 @@ async def main():
         check('pasul 1: descrierea în cuvinte, fotografia, ocazia, momentul', campuri == ['descriere', 'foto', 'ocazia', 'moment'], str(campuri))
         check('descrierea are dictare', await pg.locator('[data-field=descriere] .dicteaza').count() == 1)
         await pg.fill('#f_descriere', 'Prânz la pensiune, cu toată familia.')
+        check('fotografia: buton pentru cameră și buton pentru galerie', await pg.locator('[data-field=foto] input[capture]').count() == 1 and await pg.locator('[data-field=foto] .foto-buton').count() == 2)
+        from PIL import Image as _I
+        _I.new('RGB', (640, 480), (190, 120, 70)).save('/tmp/test_masa.jpg')
+        await pg.set_input_files('[data-field=foto] input:not([capture])', '/tmp/test_masa.jpg')
+        await pg.wait_for_selector('[data-field=foto] .foto img')
         check('bara de pași: 1 din 5', await pg.locator('.pasi i').count() == 5 and await pg.locator('.pasi i.plin').count() == 1)
         bifat = await pg.eval_on_selector('[data-field=ocazia]', 'e=>[...e.querySelectorAll("input")].findIndex(i=>i.checked)')
         check('ocazia e propusă după dată', bifat >= 0, str(bifat))
@@ -183,6 +188,8 @@ async def main():
         for v, txt in [('completare', 'Participant'), ('distributii', 'Ce masă a fost?'), ('galerie', 'Fotografii'), ('texte', 'Ciorbă de burtă'), ('participant', 'Alege un participant')]:
             await a.goto(B + '/admin/index.php?p=analiza&v=' + v)
             check(f'analiza „{v}” se deschide', txt in await a.inner_text('main'))
+        await a.goto(B + '/admin/index.php?p=analiza&v=galerie')
+        check('galeria are fotografia mesei', await a.locator('.galerie img').count() >= 1)
         await a.goto(B + '/admin/index.php?p=analiza&v=distributii&tip=masa&f=moment&val=2')
         check('filtrul pe un răspuns (doar prânzurile)', 'Doar înregistrările' in await a.inner_text('main'))
         await a.goto(B + '/admin/index.php?p=analiza&v=completare')

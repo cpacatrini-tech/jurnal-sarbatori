@@ -190,10 +190,10 @@
         },
         {
           "id": "foto",
-          "label": "Fotografie",
+          "label": "O fotografie",
           "type": "photo",
           "max_photos": 3,
-          "button": "Fă o fotografie sau alege una din telefon"
+          "help": "De exemplu: coșul de cumpărături, frigiderul, oala pe foc, cozonacul la copt, masa aranjată. Fără fețe."
         },
         {
           "id": "foto_descriere",
@@ -244,8 +244,7 @@
           "label": "Ai și o fotografie?",
           "type": "photo",
           "max_photos": 4,
-          "help": "Opțional. Fără fețe: doar masa, farfuriile, felurile.",
-          "button": "Fă o fotografie sau alege una din telefon"
+          "help": "Opțional: masa întinsă, o farfurie, felurile, desertul. Fără fețe."
         },
         {
           "id": "ocazia",
@@ -904,7 +903,8 @@
               1
             ]
           },
-          "button": "Încarcă o captură de ecran"
+          "camera": false,
+          "button": "Alege captura de ecran"
         },
         {
           "id": "captura_descriere",

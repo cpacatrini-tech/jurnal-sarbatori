@@ -131,6 +131,8 @@ async function sync() {
           }
         }
         await api('entries', { body: { client_uuid: item.client_uuid, type: item.type, data: item.data, created_at: item.created_at, update: !!item.update } });
+        // Ce a plecat (cu identificatorii fotografiilor urcate), pentru completările care urmează.
+        S.sent = S.sent || {}; S.sent[item.client_uuid] = item.data;
         q = queue().slice(1);
         setQueue(q);
       } catch (e) {
@@ -807,22 +809,29 @@ function fieldInput(f) {
     case 'photo': {
       const shots = [];
       const prev = el('div', { class: 'previzualizare' });
-      // Fără "capture", telefonul lasă de ales: aparatul foto sau galeria. "capture": true deschide direct camera.
-      const i = el('input', { id, type: 'file', accept: 'image/*', multiple: true, capture: f.capture === true ? 'environment' : null, class: 'ascuns' });
-      const btn = el('label', { for: id, class: 'buton secundar foto-buton', text: '📷 ' + (f.button || 'Fă o fotografie sau alege una din telefon') });
-      const redraw = () => prev.replaceChildren(...shots.map((src, k) => el('div', { class: 'foto' },
-        el('img', { src, alt: '' }),
-        el('button', { type: 'button', 'aria-label': 'Șterge fotografia', text: '×', onclick: () => { shots.splice(k, 1); redraw(); wrap.dispatchEvent(new Event('change', { bubbles: true })); } }))));
-      i.addEventListener('change', async () => {
+      // Două butoane: camera (capture) și galeria. Pe Android, un singur buton fără capture deschide adesea doar galeria.
+      // "camera": false = doar galeria (de exemplu, pentru capturi de ecran).
+      const add = async (input) => {
         const max = f.max_photos || 3;
-        for (const file of i.files) {
+        for (const file of input.files) {
           if (shots.length >= max) { toast(`Cel mult ${max} fotografii.`); break; }
           try { shots.push(await resizeImage(file)); } catch (e) { toast('Fotografia nu a putut fi citită.'); }
         }
-        i.value = ''; redraw();
+        input.value = ''; redraw();
         wrap.dispatchEvent(new Event('change', { bubbles: true }));
-      });
-      wrap.append(el('span', { class: 'eticheta', text: f.label + (f.required ? ' *' : '') }), help || '', btn, i, prev);
+      };
+      const cam = el('input', { id: id + '_camera', type: 'file', accept: 'image/*', capture: 'environment', class: 'ascuns' });
+      const gal = el('input', { id, type: 'file', accept: 'image/*', multiple: true, class: 'ascuns' });
+      cam.addEventListener('change', () => add(cam));
+      gal.addEventListener('change', () => add(gal));
+      const withCam = f.camera !== false;
+      const btns = el('div', { class: 'foto-butoane' },
+        withCam ? el('label', { for: id + '_camera', class: 'buton secundar foto-buton', text: '📷 ' + (f.button || 'Fă o fotografie') }) : null,
+        el('label', { for: id, class: 'buton secundar foto-buton', text: withCam ? (f.button_gallery || 'Alege din telefon') : '🖼️ ' + (f.button || 'Alege din telefon') }));
+      const redraw = () => prev.replaceChildren(...shots.map((src, k) => el('div', { class: 'foto' },
+        el('img', { src, alt: '' }),
+        el('button', { type: 'button', 'aria-label': 'Șterge fotografia', text: '×', onclick: () => { shots.splice(k, 1); redraw(); wrap.dispatchEvent(new Event('change', { bubbles: true })); } }))));
+      wrap.append(el('span', { class: 'eticheta', text: f.label + (f.required ? ' *' : '') }), help || '', btns, cam, gal, prev);
       get = () => shots.slice();
       break;
     }
@@ -1012,7 +1021,8 @@ async function saveEntry(type, data, photos, existing) {
   } else setQueue([...q, item]);
   await sync();
   if (!queue().some((x) => x.client_uuid === item.client_uuid)) {
-    S.entries = [{ ...item, data: { ...item.data } }, ...S.entries.filter((e) => e.client_uuid !== item.client_uuid)];
+    const sentData = (S.sent && S.sent[item.client_uuid]) || item.data;
+    S.entries = [{ ...item, photos: {}, data: { ...sentData } }, ...S.entries.filter((e) => e.client_uuid !== item.client_uuid)];
     storeSet('entries', S.entries);
   }
   return entryByUuid(item.client_uuid) || item;

@@ -132,3 +132,5 @@ button.gata { margin-top: 22px; }
 .formular .camp:has(+ .camp[data-field$="_descriere"]:not([hidden])) { margin-bottom: 0; border-bottom-left-radius: 0; border-bottom-right-radius: 0; border-bottom: 0; padding-bottom: 6px; }
 .formular .camp[data-field$="_descriere"] { border-top: 0; border-top-left-radius: 0; border-top-right-radius: 0; padding-top: 0; }
 .formular .camp[data-field$="_descriere"] .eticheta { font-size: 13.5px; font-weight: 500; color: var(--gri); }
+.foto-butoane { display: flex; gap: 8px; flex-wrap: wrap; }
+.foto-butoane .foto-buton { flex: 1 1 140px; }
