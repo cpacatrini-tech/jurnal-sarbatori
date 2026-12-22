@@ -1,6 +1,6 @@
 // Păstrează interfața pe telefon ca aplicația să se deschidă și fără internet.
 // Datele (API) nu se pun în cache. Schimbă VERSIUNE la fiecare modificare a fișierelor de mai jos.
-const VERSIUNE = 'sarbatori-v18';
+const VERSIUNE = 'sarbatori-v19';
 const FISIERE = ['./', 'index.html', 'assets/app.css', 'assets/app.js', 'assets/theme.css', 'assets/theme.js', 'assets/icon-masa-192.png', 'manifest.webmanifest'];
 
 self.addEventListener('install', (e) => {

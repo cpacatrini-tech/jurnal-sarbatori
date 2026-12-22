@@ -219,22 +219,6 @@
       "thanks": "Mulțumim! Masa a fost salvată.",
       "fields": [
         {
-          "id": "descriere",
-          "label": "Descrie masa în câteva cuvinte",
-          "type": "longtext",
-          "rows": 2,
-          "voice": true,
-          "max_length": 1000,
-          "placeholder": "de exemplu: cina cu părinții, sarmale și cozonac"
-        },
-        {
-          "id": "foto",
-          "label": "Ai și o fotografie?",
-          "type": "photo",
-          "max_photos": 4,
-          "help": "Opțional: masa întinsă, o farfurie, felurile, desertul. Fără fețe."
-        },
-        {
           "id": "ocazia",
           "label": "Ce eveniment sau ce zi e?",
           "type": "choice",
@@ -321,6 +305,22 @@
               "art": "masa de noapte"
             }
           ]
+        },
+        {
+          "id": "descriere",
+          "label": "Descrie masa în câteva cuvinte",
+          "type": "longtext",
+          "rows": 2,
+          "voice": true,
+          "max_length": 1000,
+          "placeholder": "de exemplu: cina cu părinții, sarmale și cozonac"
+        },
+        {
+          "id": "foto",
+          "label": "Ai și o fotografie?",
+          "type": "photo",
+          "max_photos": 4,
+          "help": "Opțional: masa întinsă, o farfurie, felurile, desertul. Fără fețe."
         },
         {
           "id": "loc_oras",
@@ -744,7 +744,7 @@
         {
           "id": "context",
           "title": "Contextul",
-          "hint": "Descrierea, ocazia, momentul, fotografia",
+          "hint": "Ocazia, momentul, descrierea, fotografia",
           "fields": [
             "descriere",
             "ocazia",
