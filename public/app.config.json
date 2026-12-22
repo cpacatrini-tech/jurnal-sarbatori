@@ -27,7 +27,7 @@
   "consent": {
     "version": "4",
     "title": "Cum funcționează",
-    "text": "Între 22 decembrie și 7 ianuarie notezi cum arată mesele tale de sărbători. Ai patru capitole:\n\n🍽️ Notează masa: o fotografie și două întrebări; detaliile le adaugi când ai timp\n🛒 Pregătiri și cumpărături: gătit, copt, aranjatul mesei\n📱 Ce ai văzut online: rețete, reclame, postări despre mâncare\n🌙 Revezi ziua de azi: seara, un minut\n\nCompletezi când poți, nicio zi nu e obligatorie. Poți scrie sau dicta (dictarea o face telefonul, prin Google sau Apple, și se păstrează doar textul). Fotografiile cu masa ajută mult, dar fără fețe.\n\n🎁 La final primești profilul tău alimentar de sărbători, făcut din ce ai notat.\n\nDatele tale\nStau pe un server din România și sunt folosite doar pentru cercetarea doctorală (Universitatea din București). Apari sub un pseudonim, iar în teză nimic nu te poate identifica. Unele întrebări sunt despre băuturi (inclusiv alcool) și emoții. Din „Datele mele” poți oricând să descarci sau să ștergi ce ai trimis și să retragi acordul.\n\nÎntrebări: Paul Acatrini, cpacatrini@gmail.com",
+    "text": "Între 22 decembrie și 7 ianuarie notezi cum arată mesele tale de sărbători. Ai patru capitole:\n\n🍽️ Notează masa: o fotografie și câteva întrebări; te oprești când vrei\n🛒 Pregătiri și cumpărături: gătit, copt, aranjatul mesei\n📱 Ce ai văzut online: rețete, reclame, postări despre mâncare\n🌙 Revezi ziua de azi: seara, un minut\n\nCompletezi când poți, nicio zi nu e obligatorie. Poți scrie sau dicta (dictarea o face telefonul, prin Google sau Apple, și se păstrează doar textul). Fotografiile cu masa ajută mult, dar fără fețe.\n\n🎁 La final primești profilul tău alimentar de sărbători, făcut din ce ai notat.\n\nDatele tale\nStau pe un server din România și sunt folosite doar pentru cercetarea doctorală (Universitatea din București). Apari sub un pseudonim, iar în teză nimic nu te poate identifica. Unele întrebări sunt despre băuturi (inclusiv alcool) și emoții. Din „Datele mele” poți oricând să descarci sau să ștergi ce ai trimis și să retragi acordul.\n\nÎntrebări: Paul Acatrini, cpacatrini@gmail.com",
     "checkbox_label": "Am peste 18 ani și sunt de acord să particip."
   },
   "entry_types": [
@@ -741,17 +741,11 @@
       "title_default": "masa",
       "home_eyebrow": "Ești la masă?",
       "home_title": "Notează masa",
-      "home_note": "O fotografie și două întrebări · 20 de secunde",
+      "home_note": "O fotografie, apoi câteva întrebări. Te oprești când vrei.",
       "home_today": "Mesele de azi",
       "quick_title": "Notează masa",
-      "quick_eyebrow": "20 de secunde",
-      "quick_intro": "Restul îl completezi când ai timp.",
-      "quick_continue": "Continuă descrierea",
-      "quick_save": "Salvează acum, completez mai târziu",
+      "quick_intro": "Masa se salvează de la primul pas. Te poți opri oricând.",
       "quick_again": "Notează încă o masă",
-      "map_title": "Descrie masa",
-      "map_intro": "Alege ce vrei să completezi. Fiecare parte durează mai puțin de un minut.",
-      "map_note": "Masa e salvată. Poți adăuga detalii când vrei.",
       "mirror": [
         {
           "field": "unde",
@@ -778,7 +772,7 @@
         {
           "id": "loc",
           "title": "Locul și oamenii",
-          "hint": "Unde, cine a fost, cine a gătit · 30 de secunde",
+          "hint": "Unde, cine a fost, cine a gătit",
           "fields": [
             "loc_oras",
             "localitate",
@@ -791,7 +785,7 @@
         {
           "id": "mancare",
           "title": "Mâncarea",
-          "hint": "Feluri tradiționale și noi · 40 de secunde",
+          "hint": "Feluri tradiționale și noi",
           "fields": [
             "feluri",
             "nou",
@@ -802,7 +796,7 @@
         {
           "id": "bauturi",
           "title": "Băuturile",
-          "hint": "Ce s-a băut, rolul alcoolului · 15 secunde",
+          "hint": "Ce s-a băut, rolul alcoolului",
           "fields": [
             "bauturi",
             "alcool_loc"
@@ -811,7 +805,7 @@
         {
           "id": "cum",
           "title": "Cum a fost",
-          "hint": "Ce ați făcut, emoțiile, povestea mesei · 30 de secunde",
+          "hint": "Ce ați făcut, emoțiile, povestea mesei",
           "fields": [
             "in_timpul",
             "emotii",
@@ -819,7 +813,8 @@
           ]
         }
       ],
-      "mirror_count": "Ai notat până acum {n}. Pe măsură ce notezi, aici vei vedea ce se repetă."
+      "mirror_count": "Ai notat până acum {n}. Pe măsură ce notezi, aici vei vedea ce se repetă.",
+      "quick_stop": "Gata, atât"
     },
     {
       "id": "online",
