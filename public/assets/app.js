@@ -130,7 +130,7 @@ async function sync() {
             setQueue([item, ...q.slice(1)]);
           }
         }
-        await api('entries', { body: { client_uuid: item.client_uuid, type: item.type, data: item.data, created_at: item.created_at } });
+        await api('entries', { body: { client_uuid: item.client_uuid, type: item.type, data: item.data, created_at: item.created_at, update: !!item.update } });
         q = queue().slice(1);
         setQueue(q);
       } catch (e) {
@@ -527,8 +527,9 @@ async function showHome() {
   if (jump) {
     history.replaceState(null, '', location.pathname + location.search);
     const t = entryTypeById(jump[1]);
-    if (t) { showForm(t); return; }
+    if (t) { if (t.sections) showQuick(t); else showForm(t); return; }
   }
+  if (S.cfg.app.home === 'modern') { showHomeModern(); return; }
   S.view = 'home';
   const pending = queue();
   const list = el('ul', { class: 'lista' });
@@ -592,6 +593,99 @@ async function showHome() {
       S.entries = r.entries; storeSet('entries', r.entries);
       if (S.view === 'home') { pending.length = 0; pending.push(...queue()); render(); drawCard(); const box = root.querySelector('.noi'); if (box) box.querySelectorAll('.tip-nou').forEach((b, i) => b.replaceWith(makeButtons()[i])); updateBadge(); }
     } catch (e) { handleError(e); }
+  }
+}
+
+// ---------- prima pagină „modern”: ziua, acțiunea principală, mesele de azi, activitatea, profilul ----------
+// app.home = "modern", app.primary = id-ul tipului principal (de obicei unul cu "sections").
+let homeFetched = 0;
+function showHomeModern() {
+  S.view = 'home';
+  const per = studyPeriod();
+  const all = allEntries().filter((e) => !(entryTypeById(e.type) || {}).setup);
+  const primary = entryTypeById(S.cfg.app.primary) || dailyTypes()[0];
+  const others = dailyTypes().filter((t) => t !== primary);
+  const now = new Date();
+  const dayKey = (d) => d.toDateString();
+  const byDay = new Map(); all.forEach((e) => { const k = dayKey(new Date(e.created_at)); byDay.set(k, (byDay.get(k) || 0) + 1); });
+
+  let title;
+  if (!per) title = el('h1', { class: 'zi-mare', text: S.cfg.app.name });
+  else if (per.day < 1) title = el('h1', { class: 'zi-mare' }, 'Începem pe', el('br'), el('span', { text: per.start.toLocaleDateString('ro-RO', { day: 'numeric', month: 'long' }) }));
+  else if (per.day > per.total) title = el('h1', { class: 'zi-mare' }, 'Jurnalul', el('br'), el('span', { text: 's-a încheiat' }));
+  else title = el('h1', { class: 'zi-mare' }, `Ziua ${per.day}`, el('br'), el('span', { text: `din ${per.total}` }));
+  const segs = per ? el('div', { class: 'segmente', 'aria-hidden': 'true' }, ...Array.from({ length: per.total }, (_, i) => {
+    const d = new Date(per.start); d.setDate(d.getDate() + i);
+    return el('i', { class: byDay.get(dayKey(d)) ? 'plin' : (dayKey(d) === dayKey(now) ? 'azi' : '') });
+  })) : null;
+
+  const todayPrimary = all.filter((e) => e.type === primary.id && sameDay(e.created_at))
+    .sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
+  const main = el('button', { type: 'button', class: 'card-principal', onclick: () => (primary.sections ? showQuick(primary) : showForm(primary)) },
+    el('small', { text: primary.home_eyebrow || 'Următorul pas' }),
+    el('strong', { text: primary.home_title || primary.label }),
+    el('span', { class: 'card-jos' }, el('span', { text: primary.home_note || primary.description || '' }), el('span', { class: 'sageata', 'aria-hidden': 'true', text: '→' })));
+
+  const meals = todayPrimary.length ? el('section', { class: 'mesele-azi' },
+    el('h2', { text: primary.home_today || 'Azi' }),
+    ...todayPrimary.map((e) => {
+      const n = primary.sections ? primary.sections.length : 0;
+      const done = primary.sections ? primary.sections.filter((s) => sectionDone(s, e.data)).length : 0;
+      const full = !primary.sections || done === n;
+      return el('button', { type: 'button', class: 'rand-masa', onclick: () => (primary.sections ? showMap(primary, e.client_uuid) : null) },
+        el('span', { class: 'rand-text' }, el('strong', { text: cap(entryTitle(primary, e)) }),
+          el('small', { text: full ? 'Salvată, cu toate detaliile' : 'Salvată · poți adăuga detalii, dacă vrei' })),
+        el('span', { class: 'rand-dreapta' + (full ? ' gata' : ''), text: full ? '✓' : 'Adaugă' }));
+    })) : null;
+
+  const tiles = el('div', { class: 'placi' }, ...others.map((t) => {
+    const done = all.some((e) => e.type === t.id && sameDay(e.created_at));
+    return el('button', { type: 'button', class: 'placa' + (done ? ' gata' : ''), onclick: () => showForm(t) },
+      done ? el('span', { class: 'placa-bifa', 'aria-label': 'notat azi', text: '✓' }) : null,
+      el('span', { text: t.short_label || t.label }));
+  }));
+
+  let week = null;
+  if (per && per.day >= 1) {
+    const first = Math.max(0, Math.min(per.day - 4, per.total - 7));
+    week = el('section', { class: 'activitate' },
+      el('div', { class: 'activitate-sus' }, el('h2', { text: 'Activitatea pe zile' })),
+      el('div', { class: 'zile' }, ...Array.from({ length: Math.min(7, per.total) }, (_, i) => {
+        const d = new Date(per.start); d.setDate(d.getDate() + first + i);
+        const n = byDay.get(dayKey(d)) || 0;
+        const isToday = dayKey(d) === dayKey(now);
+        return el('span', { class: 'zi' + (n ? ' plin' : '') + (isToday ? ' azi' : '') },
+          el('b', { text: n ? String(n) : '' }), el('small', { text: d.toLocaleDateString('ro-RO', { weekday: 'short' }).replace('.', '') }));
+      })));
+  }
+
+  const pct = profilePct();
+  const prof = S.cfg.profile ? el('button', { type: 'button', class: 'profil-mic', onclick: showProfile },
+    ringEl(pct, pct + '%'),
+    el('span', {}, el('strong', { text: S.cfg.profile.title || 'Profilul tău' }), el('small', { text: profileTeaser() }))) : null;
+
+  const pending = queue().length;
+  screen(
+    el('div', { class: 'sus-acasa' },
+      el('span', { text: now.toLocaleDateString('ro-RO', { weekday: 'long', day: 'numeric', month: 'long' }) }),
+      el('button', { type: 'button', class: 'eu', 'aria-label': 'Datele mele', onclick: showMine, text: 'Datele mele' })),
+    title, segs,
+    main, meals,
+    others.length ? el('h2', { text: S.cfg.app.add_label || 'Sau notează' }) : null, tiles,
+    week, prof,
+    pending ? el('p', { class: 'atentie', text: pending === 1 ? 'O înregistrare așteaptă internetul ca să fie trimisă.' : `${pending} înregistrări așteaptă internetul ca să fie trimise.` }) : null,
+  );
+  updateBadge();
+  if (navigator.onLine && Date.now() - homeFetched > 5000) {
+    homeFetched = Date.now();
+    (async () => {
+      try {
+        await sync();
+        const r = await api('entries');
+        S.entries = r.entries; storeSet('entries', r.entries);
+        if (S.view === 'home') showHomeModern();
+      } catch (e) { handleError(e); }
+    })();
   }
 }
 
@@ -709,7 +803,7 @@ function fieldInput(f) {
       const prev = el('div', { class: 'previzualizare' });
       // Fără "capture", telefonul lasă de ales: aparatul foto sau galeria. "capture": true deschide direct camera.
       const i = el('input', { id, type: 'file', accept: 'image/*', multiple: true, capture: f.capture === true ? 'environment' : null, class: 'ascuns' });
-      const btn = el('label', { for: id, class: 'buton secundar foto-buton', text: '📷 ' + (f.button || 'Fă o poză sau încarc-o din telefon') });
+      const btn = el('label', { for: id, class: 'buton secundar foto-buton', text: '📷 ' + (f.button || 'Fă o fotografie sau alege una din telefon') });
       const redraw = () => prev.replaceChildren(...shots.map((src, k) => el('div', { class: 'foto' },
         el('img', { src, alt: '' }),
         el('button', { type: 'button', 'aria-label': 'Șterge fotografia', text: '×', onclick: () => { shots.splice(k, 1); redraw(); wrap.dispatchEvent(new Event('change', { bubbles: true })); } }))));
@@ -736,9 +830,10 @@ function fieldInput(f) {
   return { f, wrap, get, set };
 }
 
-function showForm(type) {
+function showForm(type, opts = {}) {
   S.view = 'form';
-  const fields = type.fields.filter((f) => !f.hidden).map(fieldInput);
+  const only = opts.fields ? new Set(opts.fields) : null;
+  const fields = type.fields.filter((f) => !f.hidden && (!only || only.has(f.id))).map(fieldInput);
   // show_if: un câmp apare doar când alt câmp are una dintre valorile date.
   const byId = Object.fromEntries(fields.map((x) => [x.f.id, x]));
   const visible = (x) => {
@@ -750,11 +845,11 @@ function showForm(type) {
     return vals.some((y) => (c.in || []).includes(y));
   };
   const err = el('p', { class: 'eroare', role: 'alert' });
-  const save = el('button', { text: type.save_label || 'Salvează' });
+  const save = el('button', { text: opts.saveLabel || type.save_label || 'Salvează' });
   const counter = el('span', { class: 'contor' });
-  const isEmpty = (v) => v === null || v === '' || (Array.isArray(v) && v.length === 0);
+  const isEmpty = isEmptyVal;
   // Ciorna: dacă formularul e închis la jumătate, se regăsește la redeschidere (fără fotografii).
-  const draftKey = 'ciorna_' + type.id;
+  const draftKey = 'ciorna_' + type.id + (opts.key || '');
   const saveDraft = () => {
     const d = {};
     fields.forEach((x) => { if (x.f.type !== 'photo' && !x.f.default_by_date) { const v = x.get(); if (!isEmpty(v)) d[x.f.id] = v; } });
@@ -766,12 +861,45 @@ function showForm(type) {
     const done = vis.filter((x) => !isEmpty(x.get())).length;
     counter.textContent = `${done} din ${vis.length} răspunse`;
   };
+  // Strânge răspunsurile; întoarce null dacă lipsesc cele obligatorii.
+  const collect = () => {
+    err.textContent = '';
+    root.querySelectorAll('.camp.lipsa').forEach((n) => n.classList.remove('lipsa'));
+    const data = {}; const photos = {}; const missing = [];
+    for (const x of fields) {
+      if (!visible(x)) continue;
+      const v = x.get();
+      if (isEmpty(v) && x.f.required) { missing.push(x.f.label); x.wrap.classList.add('lipsa'); }
+      if (isEmpty(v)) continue;
+      if (x.f.type === 'photo') { photos[x.f.id] = v; data[x.f.id] = []; } else data[x.f.id] = v;
+    }
+    if (missing.length) { err.textContent = 'Mai ai de completat: ' + missing.join(', '); return null; }
+    return { data, photos };
+  };
+  const runOwn = async (which) => {
+    const got = collect(); if (!got) return;
+    save.disabled = true;
+    storeDel(draftKey);
+    await opts.onSubmit(got.data, got.photos, which);
+  };
+  const secondary = opts.secondary ? el('button', { type: 'button', class: 'secundar', text: opts.secondary, onclick: () => runOwn('secondary') }) : null;
+  const prefillBox = opts.prefill ? el('div', { class: 'la-fel' },
+    el('span', { class: 'la-fel-text' }, el('strong', { text: opts.prefill.title }), el('small', { text: opts.prefill.line })),
+    el('button', { type: 'button', text: 'Da, la fel', onclick: () => {
+      fields.forEach((x) => { if (x.f.type !== 'photo' && x.f.id in opts.prefill.data) x.set(opts.prefill.data[x.f.id]); });
+      refresh(); prefillBox.remove(); toast('Am completat ca data trecută. Poți schimba orice.');
+    } })) : null;
+  const review = type.review_today && !opts.fields ? reviewToday(type) : null;
   screen(
-    header(type.label, type.setup ? null : showHome),
-    type.intro ? el('p', { class: 'intro', text: type.intro }) : null,
+    header(opts.title || type.form_title || type.label, type.setup ? null : (opts.back || showHome)),
+    opts.eyebrow ? el('p', { class: 'eticheta-mica', text: opts.eyebrow }) : null,
+    (opts.intro ?? type.intro) ? el('p', { class: 'intro', text: opts.intro ?? type.intro }) : null,
+    review,
+    prefillBox,
     el('form', {
       class: 'formular', novalidate: true, onsubmit: async (ev) => {
         ev.preventDefault();
+        if (opts.onSubmit) { await runOwn('primary'); return; }
         err.textContent = '';
         root.querySelectorAll('.camp.lipsa').forEach((n) => n.classList.remove('lipsa'));
         const data = {}; const photos = {}; const missing = [];
@@ -799,10 +927,19 @@ function showForm(type) {
         emit('saved', { type: type.id, count: n });
         if (type.setup) afterSetupStep(); else showHome();
       },
-    }, fields.map((x) => x.wrap), err, el('div', { class: 'bara-salvare' }, counter, save)),
+    }, fields.map((x) => x.wrap), err, el('div', { class: 'bara-salvare' + (secondary ? ' doua' : '') }, counter, save, secondary)),
     type.setup ? el('button', { class: 'link', text: 'Sari peste', onclick: () => { storeSet('sarit_' + type.id, true); storeDel(draftKey); afterSetupStep(); } }) : null,
   );
-  const draft = storeGet(draftKey);
+  if (opts.entry) {
+    fields.forEach((x) => {
+      const v = opts.entry.data[x.f.id];
+      if (x.f.type === 'photo') {
+        const n = (v || []).length;
+        if (n) x.wrap.querySelector('.eticheta').after(el('p', { class: 'ajutor', text: n === 1 ? 'Ai salvat deja o fotografie. Poți adăuga încă una.' : `Ai salvat deja ${n} fotografii. Poți adăuga și altele.` }));
+      } else if (v !== undefined) x.set(v);
+    });
+  }
+  const draft = opts.entry ? null : storeGet(draftKey);
   if (draft) {
     fields.forEach((x) => { if (x.f.id in draft) x.set(draft[x.f.id]); });
     toast('Am păstrat ce începuseși să completezi.');
@@ -811,6 +948,217 @@ function showForm(type) {
   form.addEventListener('change', () => { refresh(); saveDraft(); });
   form.addEventListener('input', () => { refresh(); saveDraft(); });
   refresh();
+}
+
+// ---------- masa pe părți: notare rapidă, harta, completare ulterioară ----------
+// Un tip cu "sections": [{id, title, hint, fields: [...]}] se notează întâi doar cu prima parte
+// (câteva secunde), apoi se poate completa pe părți, în aceeași zi.
+
+function isEmptyVal(v) { return v === null || v === undefined || v === '' || (Array.isArray(v) && v.length === 0); }
+function sameDay(iso, ref = new Date()) { return new Date(iso).toDateString() === ref.toDateString(); }
+function allEntries() {
+  const q = queue(); const ids = new Set(q.map((x) => x.client_uuid));
+  return [...q.map((x) => ({ ...x, pending: true })), ...S.entries.filter((e) => !ids.has(e.client_uuid))];
+}
+function entryByUuid(id) { return allEntries().find((e) => e.client_uuid === id); }
+function sectionDone(sec, data) { return sec.fields.some((id) => !isEmptyVal(data[id])); }
+
+// „prânzul de azi”, „cina de ieri”: din opțiunea aleasă la câmpul title_field (cu "art") și din dată.
+function entryTitle(type, e) {
+  const f = type.title_field && type.fields.find((x) => x.id === type.title_field);
+  const o = f && (f.options || []).find((x) => x.value === e.data[f.id]);
+  const name = (o && o.art) || type.title_default || 'masa';
+  const d = new Date(e.created_at), y = new Date(); y.setDate(y.getDate() - 1);
+  const when = sameDay(e.created_at) ? 'de azi' : sameDay(e.created_at, y) ? 'de ieri' : 'din ' + d.toLocaleDateString('ro-RO', { day: 'numeric', month: 'long' });
+  return name + ' ' + when;
+}
+function cap(t) { return t.charAt(0).toUpperCase() + t.slice(1); }
+
+function sectionSummary(type, sec, data) {
+  const parts = [];
+  for (const id of sec.fields) {
+    const f = type.fields.find((x) => x.id === id); const v = data[id];
+    if (!f || isEmptyVal(v)) continue;
+    if (f.type === 'photo') parts.push(v.length === 1 ? 'o fotografie' : `${v.length} fotografii`);
+    else if (f.type === 'multi') parts.push(v.slice(0, 2).map((x) => optLabel(f, x).toLowerCase()).join(', ') + (v.length > 2 ? ` și încă ${v.length - 2}` : ''));
+    else if (f.type === 'choice' || f.type === 'boolean') parts.push(optLabel(f, v));
+    else if (f.type === 'scale') parts.push(`${v} din ${f.max || 5}`);
+    else parts.push(String(v).length > 40 ? String(v).slice(0, 38) + '…' : String(v));
+  }
+  const t = parts.join(' · ');
+  return t.length > 90 ? t.slice(0, 88) + '…' : t;
+}
+
+async function saveEntry(type, data, photos, existing) {
+  const q = queue();
+  const item = existing
+    ? { client_uuid: existing.client_uuid, type: type.id, data, photos, created_at: existing.created_at, update: true }
+    : { client_uuid: uuid(), type: type.id, data, photos, created_at: new Date().toISOString() };
+  const i = q.findIndex((x) => x.client_uuid === item.client_uuid);
+  // Dacă prima variantă nu a plecat încă, o înlocuim: pleacă una singură, completă.
+  if (i >= 0) {
+    item.update = q[i].update;
+    for (const [f, list] of Object.entries(q[i].photos || {})) item.photos[f] = [...list, ...(item.photos[f] || [])];
+    q[i] = item; setQueue(q);
+  } else setQueue([...q, item]);
+  await sync();
+  if (!queue().some((x) => x.client_uuid === item.client_uuid)) {
+    S.entries = [{ ...item, data: { ...item.data } }, ...S.entries.filter((e) => e.client_uuid !== item.client_uuid)];
+    storeSet('entries', S.entries);
+  }
+  return entryByUuid(item.client_uuid) || item;
+}
+
+function showQuick(type) {
+  const sec = type.sections[0];
+  showForm(type, {
+    fields: sec.fields, key: '_rapid', title: type.quick_title || type.label, eyebrow: type.quick_eyebrow, intro: type.quick_intro,
+    saveLabel: type.quick_continue || 'Continuă', secondary: type.quick_save || 'Salvează acum',
+    onSubmit: async (data, photos, which) => {
+      const e = await saveEntry(type, data, photos, null);
+      emit('saved', { type: type.id });
+      if (which === 'secondary') showSaved(type, e); else showMap(type, e.client_uuid);
+    },
+  });
+}
+
+function ringEl(pct, label, big) {
+  const r = el('span', { class: 'cerc' + (big ? ' mare' : ''), role: 'img', 'aria-label': label });
+  r.style.background = `conic-gradient(var(--accent) ${Math.max(0, Math.min(100, pct))}%, var(--linie) 0)`;
+  r.append(el('span', { text: label }));
+  return r;
+}
+
+function showMap(type, id) {
+  S.view = 'map';
+  const e = entryByUuid(id);
+  if (!e) { showHome(); return; }
+  const secs = type.sections;
+  const done = secs.filter((s) => sectionDone(s, e.data)).length;
+  screen(
+    header(type.map_title || 'Descrie masa', showHome),
+    el('p', { class: 'eticheta-mica', text: cap(entryTitle(type, e)) }),
+    el('p', { class: 'intro', text: type.map_intro || 'Alege ce vrei să completezi.' }),
+    el('div', { class: 'harta-bara' },
+      ringEl(done / secs.length * 100, `${done}/${secs.length}`),
+      el('span', { text: type.map_note || 'Masa e salvată. Poți adăuga detalii când vrei.' }),
+      el('button', { type: 'button', text: 'Am terminat', onclick: () => showSaved(type, entryByUuid(id)) })),
+    el('div', { class: 'harta' }, ...secs.map((sec, i) => {
+      const ok = sectionDone(sec, e.data);
+      return el('button', { type: 'button', class: 'parte' + (ok ? ' gata' : ''), onclick: () => showSection(type, id, i) },
+        el('span', { class: 'parte-semn', text: ok ? '✓' : String(i + 1) }),
+        el('span', { class: 'parte-text' }, el('strong', { text: sec.title }), el('small', { text: ok ? sectionSummary(type, sec, e.data) : sec.hint || '' })),
+        el('span', { class: 'parte-dreapta', text: ok ? 'Editează' : '›' }));
+    })),
+  );
+}
+
+// Răspunsurile ultimei alte înregistrări de același tip, pentru „Completezi la fel ca…?”.
+function lastAnswers(type, sec, id) {
+  const prev = allEntries().filter((x) => x.type === type.id && x.client_uuid !== id && sec.fields.some((f) => !isEmptyVal(x.data[f])))
+    .sort((a, b) => new Date(b.created_at) - new Date(a.created_at))[0];
+  if (!prev) return null;
+  const data = {}; sec.fields.forEach((f) => { if (!isEmptyVal(prev.data[f])) data[f] = prev.data[f]; });
+  return { title: `Completezi la fel ca la ${entryTitle(type, prev)}?`, line: sectionSummary(type, sec, data), data };
+}
+
+function showSection(type, id, i) {
+  const e = entryByUuid(id); const sec = type.sections[i];
+  if (!e || !sec) { showHome(); return; }
+  showForm(type, {
+    fields: sec.fields, entry: e, title: sec.title, key: '_' + sec.id,
+    eyebrow: `${cap(entryTitle(type, e))} · partea ${i + 1} din ${type.sections.length}`,
+    intro: sec.intro || '', back: () => showMap(type, id), saveLabel: 'Am terminat partea asta',
+    prefill: sec.prefill_last && !sectionDone(sec, e.data) ? lastAnswers(type, sec, id) : null,
+    onSubmit: async (data, photos) => {
+      const cur = entryByUuid(id) || e;
+      const merged = { ...cur.data };
+      sec.fields.forEach((f) => {
+        const def = type.fields.find((x) => x.id === f);
+        if (def && def.type === 'photo') merged[f] = (cur.data[f] || []).filter((n) => Number(n) > 0);
+        else delete merged[f];
+      });
+      Object.entries(data).forEach(([k, v]) => { const def = type.fields.find((x) => x.id === k); if (!(def && def.type === 'photo')) merged[k] = v; });
+      await saveEntry(type, merged, photos, cur);
+      showMap(type, id);
+    },
+  });
+}
+
+// Fraze din datele omului, după salvare: "mirror": [{"field", "text", "min"}], cu {label}, {n}, {total}.
+function mirrorLines(type) {
+  const all = allEntries().filter((e) => e.type === type.id);
+  const out = [];
+  (type.mirror || []).forEach((m) => {
+    const f = type.fields.find((x) => x.id === m.field); if (!f) return;
+    const withVal = all.filter((e) => !isEmptyVal(e.data[f.id]));
+    const c = new Map();
+    withVal.forEach((e) => [].concat(e.data[f.id]).forEach((v) => c.set(v, (c.get(v) || 0) + 1)));
+    const top = [...c.entries()].sort((a, b) => b[1] - a[1])[0];
+    if (!top || top[1] < (m.min || 2)) return;
+    out.push(m.text.replace('{label}', optLabel(f, top[0]).toLowerCase()).replace('{n}', String(top[1])).replace('{total}', String(withVal.length)));
+  });
+  return out;
+}
+
+function mirrorFallback(type) {
+  const n = allEntries().filter((e) => e.type === type.id).length;
+  if (n <= 1) return type.mirror_first || 'De la a doua înregistrare, aici vei vedea ce se repetă.';
+  const cl = Array.isArray(type.count_label) ? type.count_label : null;
+  return (type.mirror_count || 'Ai notat până acum {n}. Cu fiecare, profilul tău spune mai mult.').replace('{n}', cl ? `${n} ${cl[1]}` : String(n));
+}
+
+function todayTally() {
+  const parts = dailyTypes().map((t) => [t, allEntries().filter((e) => e.type === t.id && sameDay(e.created_at)).length]).filter(([, n]) => n);
+  return parts.map(([t, n]) => (Array.isArray(t.count_label) ? (n === 1 ? (t.count_label[2] || 'o ' + t.count_label[0]) : `${n} ${t.count_label[1]}`) : t.label.toLowerCase())).join(', ');
+}
+
+function profilePct() {
+  const p = studyPeriod(); if (!p) return 0;
+  const days = new Set(allEntries().filter((e) => !(entryTypeById(e.type) || {}).setup).map((e) => new Date(e.created_at).toDateString()));
+  return Math.round(days.size / p.total * 100);
+}
+
+function showSaved(type, e) {
+  S.view = 'saved';
+  const lines = mirrorLines(type);
+  const t = todayTally();
+  screen(
+    el('div', { class: 'salvat' },
+      el('span', { class: 'salvat-bifa', text: '✓' }),
+      el('h1', { text: `Am salvat ${e ? entryTitle(type, e) : 'masa'}.` }),
+      el('div', { class: 'oglinda' },
+        el('small', { text: 'Din ce ai notat până acum' }),
+        el('p', { text: lines.length ? lines.join(' ') : mirrorFallback(type) })),
+      S.cfg.profile ? el('button', { type: 'button', class: 'profil-mic', onclick: showProfile },
+        ringEl(profilePct(), profilePct() + '%'),
+        el('span', {}, el('strong', { text: 'Profilul tău prinde contur' }), el('small', { text: t ? 'Azi: ' + t + '.' : '' }))) : null,
+      el('div', { class: 'salvat-butoane' },
+        el('button', { type: 'button', text: 'Înapoi acasă', onclick: showHome }),
+        el('button', { type: 'button', class: 'secundar', text: type.quick_again || 'Notează încă o masă', onclick: () => showQuick(type) }))),
+  );
+}
+
+// „Hai să revedem ziua de azi”: ce s-a notat azi, înaintea întrebărilor de seară.
+function reviewToday(type) {
+  const items = allEntries().filter((e) => e.type !== type.id && sameDay(e.created_at) && !(entryTypeById(e.type) || {}).setup)
+    .sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
+  const box = el('section', { class: 'revedere' });
+  if (!items.length) { box.append(el('p', { class: 'ajutor', text: 'Azi n-ai notat nimic. Nu e nicio problemă.' })); return box; }
+  items.forEach((e) => {
+    const t = entryTypeById(e.type); if (!t) return;
+    const time = new Date(e.created_at).toLocaleTimeString('ro-RO', { hour: '2-digit', minute: '2-digit' });
+    if (t.sections) {
+      const done = t.sections.filter((s) => sectionDone(s, e.data)).length;
+      box.append(el('button', { type: 'button', class: 'rand-zi', onclick: () => showMap(t, e.client_uuid) },
+        el('span', { class: 'rand-text' }, el('strong', { text: cap(entryTitle(t, e)) }), el('small', { text: `${time} · ${sectionSummary(t, t.sections[0], e.data)}` })),
+        el('span', { class: 'rand-dreapta', text: done < t.sections.length ? 'Adaugă' : '✓' })));
+    } else {
+      box.append(el('div', { class: 'rand-zi' },
+        el('span', { class: 'rand-text' }, el('strong', { text: t.short_label || t.label }), el('small', { text: `${time} · ${summary(e)}` }))));
+    }
+  });
+  return box;
 }
 
 function showMine() {

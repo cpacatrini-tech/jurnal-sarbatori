@@ -1,162 +1,147 @@
-/* Tema „Sărbători de iarnă”: brad, roșu de glob, auriu, ninsoare discretă.
-   Suprascrie doar aspectul; logica rămâne cea din app.js. */
+/* Tema „Mesele de sărbători”: albă, cu negru și roșu, text mare și clar (Inter sau fontul sistemului).
+   Suprascrie doar aspectul; logica rămâne în app.js. */
 :root {
-  --principal: #1f5a43;
-  --accent: #c0392b;
-  --auriu: #d9a441;
-  --text: #22302a;
-  --gri: #5f6b64;
-  --fond: #fbf7ef;
-  --card: #fff;
-  --linie: #e8dfcf;
-  --raza: 20px;
+  --principal: #111111;
+  --accent: #e0442f;
+  --text: #111111;
+  --gri: #6b6b6b;
+  --fond: #ffffff;
+  --card: #f5f5f5;
+  --linie: #ececec;
+  --raza: 18px;
 }
 
-body {
-  font-family: "Nunito", "Trebuchet MS", system-ui, sans-serif;
-  background-color: var(--fond);
-  /* fulgi foarte discreți, desenați din CSS */
-  background-image:
-    radial-gradient(circle at 20% 30%, rgba(31, 90, 67, .07) 0 2px, transparent 3px),
-    radial-gradient(circle at 70% 60%, rgba(217, 164, 65, .12) 0 2px, transparent 3px),
-    radial-gradient(circle at 45% 85%, rgba(192, 57, 43, .06) 0 1.5px, transparent 2.5px);
-  background-size: 90px 90px, 130px 130px, 70px 70px;
-}
+body { font: 16px/1.45 Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--fond); color: var(--text); }
+main { padding: 0 20px calc(28px + env(safe-area-inset-bottom)); }
+h2 { font-size: 13px; font-weight: 600; color: var(--gri); margin: 22px 0 8px; }
+.intro { color: var(--gri); font-size: 15px; }
+.eticheta-mica { margin: 6px 0 4px; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
 
-/* Bara de sus, ca o ghirlandă */
-.bara-sus { background: var(--fond); }
-.bara-sus h1 { font-size: 23px; font-weight: 800; color: var(--principal); letter-spacing: -.01em; }
-.bara-sus h1::before { content: "❄ "; color: var(--auriu); }
+/* Bara de sus */
+.bara-sus { background: var(--fond); padding: calc(12px + env(safe-area-inset-top)) 0 6px; gap: 12px; }
+.bara-sus h1 { font-size: 26px; font-weight: 700; letter-spacing: -.02em; line-height: 1.15; }
+.inapoi { flex: none; width: 44px; min-width: 44px; height: 44px; min-height: 44px; padding: 0; border-radius: 50%; background: var(--card); color: var(--text); font-size: 26px; justify-content: center; }
 
-/* Cardul perioadei: brad, cu bară ca un baston de bomboane */
-.perioada {
-  background: linear-gradient(160deg, #1f5a43, #17473a);
-  border: 2px solid var(--auriu);
-  box-shadow: 0 10px 24px rgba(31, 90, 67, .25);
-  position: relative; overflow: hidden;
-}
-.perioada::after {
-  content: "✦ ❄ ✦"; position: absolute; right: 12px; top: 8px; color: var(--auriu); opacity: .7; font-size: 14px; letter-spacing: 4px;
-}
-.perioada strong { font-size: 19px; }
-.bara-progres { height: 12px; background: rgba(255, 255, 255, .2); border-radius: 6px; }
-.bara-progres i {
-  background: repeating-linear-gradient(-45deg, #fff 0 8px, #e74c3c 8px 16px);
-  border-radius: 6px; animation: bomboana 2.5s linear infinite;
-  background-size: 22.6px 22.6px;
-}
-@keyframes bomboana { to { background-position: 22.6px 0; } }
+/* Butoane */
+button, .buton { min-height: 50px; border-radius: 14px; background: var(--principal); color: #fff; font-weight: 700; font-size: 16px; border: 0; }
+button:active, .buton:active { transform: scale(.98); }
+button.secundar, .buton.secundar { background: var(--card); color: var(--text); border: 0; font-weight: 600; }
+button.link { min-height: 44px; }
 
-/* Butoanele principale: carduri cu iconiță în cerc colorat, care sar puțin la apăsare */
-.tip-nou {
-  border: 2px solid var(--linie); border-radius: 22px; padding: 14px 16px; gap: 14px;
-  box-shadow: 0 4px 0 var(--linie); transition: transform .12s, box-shadow .12s, border-color .2s;
-}
-.tip-nou:hover { border-color: var(--auriu); }
-.tip-nou:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--linie); }
-.tip-nou .icon {
-  font-size: 26px; width: 52px; height: 52px; flex: none; border-radius: 50%;
-  display: grid; place-items: center; background: #fdf1dc; border: 2px dashed var(--auriu);
-}
-.noi .tip-nou:nth-of-type(2) .icon { background: #fbe4e1; border-color: var(--accent); }
-.noi .tip-nou:nth-of-type(3) .icon { background: #e3efe9; border-color: var(--principal); }
-.noi .tip-nou:nth-of-type(4) .icon { background: #ece7f7; border-color: #7b61b5; }
-.tip-nou strong { font-size: 18px; }
+/* Prima pagină */
+.sus-acasa { display: flex; justify-content: space-between; align-items: center; padding: calc(16px + env(safe-area-inset-top)) 0 6px; color: var(--gri); font-size: 14px; }
+.sus-acasa > span::first-letter { text-transform: uppercase; }
+button.eu { width: auto; min-height: 36px; padding: 0 14px; border-radius: 999px; background: var(--card); color: var(--text); font-size: 13px; font-weight: 600; }
+.zi-mare { margin: 14px 0 12px; font-size: 42px; line-height: 1.02; font-weight: 800; letter-spacing: -.03em; }
+.zi-mare span { color: #8a8a8a; }
+.segmente { display: flex; gap: 3px; margin-bottom: 20px; }
+.segmente i { flex: 1; height: 6px; border-radius: 3px; background: var(--linie); }
+.segmente i.plin { background: var(--accent); }
+.segmente i.azi { background: #cfcfcf; }
+.card-principal { display: flex; flex-direction: column; align-items: stretch; gap: 10px; text-align: left; background: #111; color: #fff; border-radius: 24px; padding: 20px 22px; min-height: 0; }
+.card-principal small { font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: #a3a3a3; }
+.card-principal strong { font-size: 27px; line-height: 1.1; letter-spacing: -.02em; }
+.card-jos { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 15px; font-weight: 400; color: #d4d4d4; }
+.sageata { flex: none; width: 44px; height: 44px; border-radius: 50%; background: var(--accent); color: #fff; display: grid; place-items: center; font-size: 20px; font-weight: 700; }
+.mesele-azi { display: grid; gap: 8px; }
+.rand-masa, .rand-zi { display: flex; align-items: center; gap: 12px; text-align: left; background: #fdf1ee; color: var(--text); border-radius: 18px; padding: 12px 14px; min-height: 64px; font-weight: 400; }
+.rand-zi { background: var(--card); }
+.rand-text { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.rand-text strong { font-size: 15px; }
+.rand-text small { font-size: 13px; color: var(--gri); }
+.rand-dreapta { flex: none; font-size: 13px; font-weight: 700; color: var(--accent); }
+.rand-dreapta.gata { width: 26px; height: 26px; border-radius: 50%; background: var(--accent); color: #fff; display: grid; place-items: center; }
+.placi { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.placa { position: relative; display: flex; align-items: flex-end; justify-content: flex-start; text-align: left; min-height: 74px; padding: 12px; border-radius: 16px; background: var(--card); color: var(--text); font-size: 14px; font-weight: 600; line-height: 1.25; }
+.placa-bifa { position: absolute; top: 10px; right: 10px; width: 22px; height: 22px; border-radius: 50%; background: var(--accent); color: #fff; display: grid; place-items: center; font-size: 12px; }
+.activitate .zile { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.zi { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.zi b { width: 100%; height: 30px; border-radius: 8px; background: var(--card); display: grid; place-items: center; font-size: 12px; }
+.zi.plin b { background: var(--accent); color: #fff; }
+.zi.azi b { box-shadow: inset 0 0 0 2px #111; }
+.zi small { font-size: 11px; color: var(--gri); font-weight: 600; }
+.profil-mic { display: flex; align-items: center; gap: 14px; text-align: left; margin-top: 18px; background: var(--card); color: var(--text); border-radius: 20px; padding: 12px 14px; font-weight: 400; }
+.profil-mic > span:last-child { display: flex; flex-direction: column; gap: 2px; }
+.profil-mic strong { font-size: 15px; }
+.profil-mic small { font-size: 13px; color: var(--gri); }
+.cerc { flex: none; width: 50px; height: 50px; border-radius: 50%; display: grid; place-items: center; }
+.cerc > span { width: 40px; height: 40px; border-radius: 50%; background: #fff; display: grid; place-items: center; font-size: 12px; font-weight: 800; color: var(--text); }
+.cerc.mare { width: 92px; height: 92px; }
+.cerc.mare > span { width: 78px; height: 78px; font-size: 18px; }
+.atentie { margin-top: 14px; font-size: 14px; }
 
-/* Butoane: rotunjite, cu „apăsare” */
-button, .buton { border-radius: 16px; font-weight: 800; transition: transform .1s, filter .15s; }
-button:active, .buton:active { transform: scale(.97); }
-.bara-salvare button, form > button:last-of-type {
-  background: var(--accent); border: 2px solid var(--auriu); box-shadow: 0 5px 0 #8e281e; font-size: 18px;
-}
-.bara-salvare button:active { transform: translateY(4px); box-shadow: 0 1px 0 #8e281e; }
-button.secundar, .buton.secundar { border-radius: 16px; border-width: 2px; }
+/* Harta mesei */
+.harta-bara { display: flex; align-items: center; gap: 12px; margin: 10px 0 14px; padding: 12px 0; border-top: 1px solid var(--linie); border-bottom: 1px solid var(--linie); }
+.harta-bara > span:nth-child(2) { flex: 1; font-size: 13px; color: var(--gri); line-height: 1.35; }
+.harta-bara button { width: auto; min-height: 46px; padding: 0 18px; font-size: 15px; }
+.harta { display: grid; gap: 8px; }
+.parte { display: flex; align-items: center; gap: 12px; text-align: left; min-height: 68px; padding: 12px 14px; border-radius: 18px; background: #fff; border: 1px solid var(--linie); color: var(--text); font-weight: 400; }
+.parte.gata { background: var(--card); border-color: var(--card); }
+.parte-semn { flex: none; width: 30px; height: 30px; border-radius: 50%; border: 2px solid #d4d4d4; box-sizing: border-box; display: grid; place-items: center; font-size: 13px; font-weight: 800; color: var(--gri); }
+.parte.gata .parte-semn { border: 0; background: var(--accent); color: #fff; }
+.parte-text { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.parte-text strong { font-size: 15.5px; }
+.parte-text small { font-size: 13px; color: var(--gri); }
+.parte-dreapta { flex: none; font-size: 13px; font-weight: 600; color: var(--gri); }
+.parte:not(.gata) .parte-dreapta { font-size: 22px; }
 
-/* Profilul: un card auriu, ca un cadou */
-.profil-card {
-  background: linear-gradient(135deg, var(--accent), #a52f24); border: 2px solid var(--auriu);
-  box-shadow: 0 5px 0 #8e281e; position: relative; padding-right: 56px;
-}
-.profil-card::after { content: "🎁"; position: absolute; right: 14px; top: 50%; transform: translateY(-50%); font-size: 28px; animation: legana 3s ease-in-out infinite; }
-@keyframes legana { 50% { transform: translateY(-50%) rotate(-8deg); } }
+/* „Completezi la fel ca…?” */
+.la-fel { display: flex; align-items: center; gap: 12px; background: #fdf1ee; border-radius: 18px; padding: 12px 14px; margin: 8px 0 14px; }
+.la-fel-text { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.la-fel-text strong { font-size: 14.5px; }
+.la-fel-text small { font-size: 13px; color: #555; }
+.la-fel button { width: auto; min-height: 44px; padding: 0 14px; background: var(--accent); font-size: 14px; }
 
-/* Câmpurile formularului: carduri care apar ușor */
-.formular .camp { border-radius: 20px; border-width: 2px; animation: apare .25s ease-out; }
-@keyframes apare { from { opacity: 0; transform: translateY(6px); } }
-.camp.lipsa { border-color: var(--accent); animation: tremura .3s; }
-@keyframes tremura { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
-.eticheta { font-size: 17px; }
-input, textarea { border-radius: 14px; border-width: 2px; background: #fffdf8; }
-input:focus, textarea:focus { outline: none; border-color: var(--auriu); box-shadow: 0 0 0 4px rgba(217, 164, 65, .25); }
+/* După salvare */
+.salvat { display: flex; flex-direction: column; gap: 20px; padding-top: calc(70px + env(safe-area-inset-top)); min-height: 85vh; }
+.salvat-bifa { width: 72px; height: 72px; border-radius: 50%; background: var(--accent); color: #fff; display: grid; place-items: center; font-size: 34px; font-weight: 800; }
+.salvat h1 { margin: 0; font-size: 32px; line-height: 1.1; font-weight: 800; letter-spacing: -.03em; }
+.oglinda { background: #111; color: #fff; border-radius: 22px; padding: 18px; }
+.oglinda small { font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: #a3a3a3; }
+.oglinda p { margin: 8px 0 0; font-size: 19px; font-weight: 700; line-height: 1.35; }
+.salvat .profil-mic { margin-top: 0; }
+.salvat-butoane { margin-top: auto; display: grid; gap: 8px; }
 
-/* Variantele de răspuns ca „globuri”: butoane rotunde care se aprind la atingere */
-.optiuni { display: flex; flex-wrap: wrap; gap: 8px; }
-.optiuni legend, .optiuni .ajutor { flex-basis: 100%; }
-.optiune {
-  position: relative; border: 2px solid var(--linie); border-radius: 999px; padding: 9px 16px;
-  min-height: 44px; margin: 0; background: #fff; font-weight: 600; cursor: pointer;
-  transition: background .15s, border-color .15s, color .15s, transform .1s;
-}
-.optiune:first-of-type { border-top: 2px solid var(--linie); }
-.optiune:active { transform: scale(.95); }
+/* Revederea zilei */
+.revedere { display: grid; gap: 8px; margin: 6px 0 18px; }
+
+/* Formularul */
+.formular .camp { background: #fff; border: 0; border-radius: 0; padding: 0; margin-bottom: 24px; animation: none; }
+.camp.lipsa { box-shadow: none; }
+.camp.lipsa .eticheta { color: #b3261e; }
+.eticheta { font-size: 16px; font-weight: 600; margin-bottom: 8px; }
+.ajutor, .mai-multe { font-size: 13px; color: var(--gri); }
+input, textarea { border: 0; border-radius: 14px; background: var(--card); padding: 12px 14px; font-size: 16px; }
+input:focus, textarea:focus { outline: 2px solid #111; outline-offset: 0; background: #fff; }
+.optiuni { display: flex; flex-wrap: wrap; gap: 6px; }
+.optiuni legend, .optiuni .ajutor, .optiuni .mai-multe { flex-basis: 100%; }
+.optiune { position: relative; display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 0 14px; margin: 0; border: 0; border-radius: 12px; background: var(--card); font-size: 14.5px; font-weight: 500; cursor: pointer; }
+.optiune:first-of-type { border-top: 0; }
 .optiune input { position: absolute; opacity: 0; width: 1px; height: 1px; }
-.optiune:has(input:checked) { background: var(--principal); border-color: var(--principal); color: #fff; animation: pop .25s; }
-.optiune:has(input:checked)::before { content: "✓ "; color: var(--auriu); font-weight: 900; }
-.optiune:has(input:focus-visible) { outline: 3px solid var(--auriu); outline-offset: 2px; }
-@keyframes pop { 50% { transform: scale(1.08); } }
+.optiune:has(input:checked) { background: #111; color: #fff; font-weight: 600; }
+.optiune:has(input:checked)::before { content: "✓"; width: 18px; height: 18px; border-radius: 6px; background: var(--accent); color: #fff; display: grid; place-items: center; font-size: 11px; font-weight: 800; }
+.optiune:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+.puncte { gap: 6px; }
+.puncte span { height: 50px; border: 0; border-radius: 14px; background: var(--card); font-size: 18px; }
+.puncte input:checked + span { background: #111; color: #fff; }
+.capete { font-size: 12.5px; }
+button.dicteaza { min-height: 36px; padding: 0 12px; border: 0; border-radius: 999px; background: var(--card); color: var(--text); font-size: 13px; font-weight: 600; }
+button.dicteaza.activ { background: var(--accent); color: #fff; }
+.foto-buton { min-height: 56px; border: 1.5px dashed #cfcfcf; background: #fff; color: var(--text); border-radius: 14px; font-size: 14.5px; font-weight: 600; }
+.foto img { width: 72px; height: 72px; border-radius: 12px; }
+.foto button { width: 26px; min-width: 26px; height: 26px; min-height: 26px; padding: 0; border-radius: 50%; background: #111; font-size: 15px; top: -7px; right: -7px; }
+.bara-salvare { background: color-mix(in srgb, #fff 94%, transparent); backdrop-filter: blur(6px); border-top: 1px solid var(--linie); padding-top: 12px; }
+.bara-salvare .contor { font-size: 12.5px; max-width: 90px; }
+.bara-salvare.doua { flex-wrap: wrap; }
+.bara-salvare.doua .contor { display: none; }
+.bara-salvare.doua button { flex-basis: 100%; }
 
-/* Scala ca un șir de globuri de brad */
-.puncte span { border-radius: 50%; width: 52px; height: 52px; margin: 0 auto; border-width: 2px; font-size: 18px; }
-.puncte input:checked + span { background: var(--accent); border-color: var(--auriu); animation: pop .25s; }
-
-/* Butonul de dictare, ca un mic microfon roșu */
-button.dicteaza { border-radius: 999px; border-color: var(--accent); color: var(--accent); }
-button.dicteaza.activ { animation: puls 1s infinite; }
-@keyframes puls { 50% { box-shadow: 0 0 0 8px rgba(192, 57, 43, .18); } }
-
-/* Mementoul: un clopoțel care se leagănă */
-.push-card { border: 2px dashed var(--auriu); border-radius: 20px; background: #fffaf0; }
-.push-card button.activeaza { background: var(--principal); border: 2px solid var(--auriu); box-shadow: 0 4px 0 #153f30; }
-.push-card button.activeaza:active { transform: translateY(3px); box-shadow: 0 1px 0 #153f30; }
-.push-card strong { color: var(--principal); }
-
-/* Instalarea pe telefon */
-.install-card { border: 2px solid var(--principal); border-radius: 20px; background: #eef6f1; }
-.install-card strong { color: var(--principal); }
-.install-card button.activeaza { background: var(--principal); border: 2px solid var(--auriu); box-shadow: 0 4px 0 #153f30; }
-
-/* Lista de înregistrări */
-.lista li { border-radius: 16px; border-width: 2px; }
-.lista .tip { color: var(--principal); }
-
-#toast { background: var(--principal); border: 2px solid var(--auriu); border-radius: 16px; font-weight: 700; }
-
-/* Ninsoarea de după salvare (o face theme.js) */
-.fulg { position: fixed; top: -24px; z-index: 50; pointer-events: none; color: #9cc9e6; animation: cade linear forwards; }
-@keyframes cade { to { transform: translate(var(--dx, 0), 110vh) rotate(360deg); opacity: .2; } }
-
-@media (prefers-reduced-motion: reduce) {
-  .bara-progres i, .profil-card::after, button.dicteaza.activ, .fulg { animation: none !important; }
-  .fulg { display: none; }
-}
-
-/* Dimensiuni puțin mai mici, ca să încapă mai mult pe ecran */
-body { font-size: 16px; }
-.bara-sus h1 { font-size: 21px; }
-.tip-nou { padding: 11px 13px; gap: 12px; }
-.tip-nou .icon { width: 44px; height: 44px; font-size: 22px; }
-.tip-nou strong { font-size: 16.5px; }
-.tip-nou small { font-size: 13.5px; }
-button, .buton { min-height: 46px; padding: 10px 14px; font-size: 16px; }
-.formular > .bara-salvare button { font-size: 17px; }
-.optiune { padding: 7px 13px; min-height: 42px; font-size: 15px; }
-.eticheta { font-size: 16px; }
-.formular .camp { padding: 12px; }
-.puncte span { width: 46px; height: 46px; }
-.perioada strong { font-size: 17px; }
-/* Capitolele completate azi: verde de brad, cu bifă aurie */
-.tip-nou.azi { border-color: var(--principal); background: #eef6f1; box-shadow: 0 4px 0 #cfe3d8; }
-.azi-bifa { background: var(--principal); border: 1.5px solid var(--auriu); }
-/* Bara de salvare */
-.bara-salvare { background: var(--fond); border-top: 2px solid var(--linie); }
-.bara-salvare button { background: var(--accent); border: 2px solid var(--auriu); box-shadow: 0 4px 0 #8e281e; }
+/* Ecranul de început, profilul, mementoul */
+.push-card, .install-card { background: var(--card); border: 0; border-radius: var(--raza); }
+.text-acord p { font-size: 15px; }
+.profil-item { background: var(--card); border: 0; border-radius: 20px; }
+.profil-item .mare { color: #111; }
+.profil-bara i { background: var(--accent); }
+.lista li { border: 0; background: var(--card); }
+#toast { background: #111; border-radius: 14px; font-size: 14.5px; }
+.fulg { display: none; }

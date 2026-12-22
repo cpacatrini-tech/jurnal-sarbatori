@@ -135,8 +135,12 @@ try {
             if (!preg_match('/^[0-9a-f-]{36}$/i', $uuid)) {
                 fail(400, 'Identificator lipsă.');
             }
-            $existing = q_one('SELECT id FROM ' . t('entries') . ' WHERE user_id = ? AND client_uuid = ?', [(int)$user['id'], $uuid]);
-            if ($existing) {
+            $existing = q_one('SELECT id, type, created_at FROM ' . t('entries') . ' WHERE user_id = ? AND client_uuid = ? AND deleted_at IS NULL', [(int)$user['id'], $uuid]);
+            // "update": true completează o înregistrare existentă (de exemplu, detaliile unei mese notate în grabă).
+            // Se poate doar în 36 de ore de la creare; altfel cererea se tratează ca un duplicat.
+            $isUpdate = $existing && !empty($in['update']) && $existing['type'] === (string)($in['type'] ?? '')
+                && strtotime($existing['created_at'] . ' UTC') > time() - 36 * 3600;
+            if ($existing && !$isUpdate) {
                 json_out(['id' => (int)$existing['id'], 'duplicate' => true]);
             }
             $type = entry_type((string)($in['type'] ?? ''));
@@ -157,6 +161,11 @@ try {
                         fail(400, 'Fotografie necunoscută.');
                     }
                 }
+            }
+            if ($isUpdate) {
+                q('UPDATE ' . t('entries') . ' SET data = ?, received_at = ? WHERE id = ?',
+                    [json_encode($data, JSON_UNESCAPED_UNICODE), now_utc(), (int)$existing['id']]);
+                json_out(['id' => (int)$existing['id'], 'updated' => true]);
             }
             $created = strtotime((string)($in['created_at'] ?? '')) ?: time();
             $created = min($created, time() + 300);

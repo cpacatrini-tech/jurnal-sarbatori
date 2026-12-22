@@ -3,13 +3,14 @@
     "slug": "sarbatori",
     "name": "Mesele de sărbători",
     "intro": "Un jurnal de 17 zile despre mesele din vacanța de iarnă. Notezi din telefon, când ai chef, în câteva minute.",
-    "add_label": "Ce vrei să notezi?",
+    "add_label": "Sau notează",
     "period": {
       "start": "2026-12-22",
       "end": "2027-01-07"
     },
-    "home_recent": "today",
-    "badge": "remaining_today"
+    "badge": "remaining_today",
+    "home": "modern",
+    "primary": "masa"
   },
   "auth": {
     "mode": "code",
@@ -18,15 +19,15 @@
   "reminder": {
     "time": "20:00",
     "title": "Mesele de sărbători",
-    "text": "Un minut pentru jurnalul de azi: o masă, pregătirile sau seara, pe scurt.",
+    "text": "Ai un minut pentru jurnal? Poți nota o masă sau poți revedea ziua de azi.",
     "push": true,
     "contact": "cpacatrini@gmail.com",
     "calendar": false
   },
   "consent": {
-    "version": "3",
+    "version": "4",
     "title": "Cum funcționează",
-    "text": "Între 22 decembrie și 7 ianuarie notezi cum arată mesele tale de sărbători. Ai patru capitole:\n\n🛒 Pregătiri: cumpărături, gătit, aranjatul mesei\n🍽️ Descrie o masă: de sărbătoare sau dintr-o zi obișnuită, în 3–4 minute\n📱 Am văzut online: rețete, reclame, postări despre mâncare\n🌙 Seara, pe scurt: un minut despre cum te-ai simțit azi\n\nCompletezi când poți, nicio zi nu e obligatorie. Doar întrebările cu * trebuie completate. Poți scrie sau dicta (dictarea o face telefonul, prin Google sau Apple, și se păstrează doar textul). Pozele cu masa ajută mult, dar fără fețe.\n\n🎁 La final primești profilul tău de sărbători, făcut din ce ai notat.\n\nDatele tale\nStau pe un server din România și sunt folosite doar pentru cercetarea doctorală (Universitatea din București). Apari sub un pseudonim, iar în teză nimic nu te poate identifica. Unele întrebări sunt despre băuturi (inclusiv alcool) și emoții. Din „Datele mele” poți oricând să descarci sau să ștergi ce ai trimis și să retragi acordul.\n\nÎntrebări: Paul Acatrini, cpacatrini@gmail.com",
+    "text": "Între 22 decembrie și 7 ianuarie notezi cum arată mesele tale de sărbători. Ai patru capitole:\n\n🍽️ Notează masa: o fotografie și două întrebări; detaliile le adaugi când ai timp\n🛒 Pregătiri și cumpărături: gătit, copt, aranjatul mesei\n📱 Ce ai văzut online: rețete, reclame, postări despre mâncare\n🌙 Revezi ziua de azi: seara, un minut\n\nCompletezi când poți, nicio zi nu e obligatorie. Poți scrie sau dicta (dictarea o face telefonul, prin Google sau Apple, și se păstrează doar textul). Fotografiile cu masa ajută mult, dar fără fețe.\n\n🎁 La final primești profilul tău alimentar de sărbători, făcut din ce ai notat.\n\nDatele tale\nStau pe un server din România și sunt folosite doar pentru cercetarea doctorală (Universitatea din București). Apari sub un pseudonim, iar în teză nimic nu te poate identifica. Unele întrebări sunt despre băuturi (inclusiv alcool) și emoții. Din „Datele mele” poți oricând să descarci sau să ștergi ce ai trimis și să retragi acordul.\n\nÎntrebări: Paul Acatrini, cpacatrini@gmail.com",
     "checkbox_label": "Am peste 18 ani și sunt de acord să particip."
   },
   "entry_types": [
@@ -121,7 +122,7 @@
         "pregătire",
         "pregătiri"
       ],
-      "thanks": "Am notat pregătirea!",
+      "thanks": "Am salvat pregătirile.",
       "fields": [
         {
           "id": "ce",
@@ -191,15 +192,16 @@
           "id": "foto",
           "label": "Fotografie",
           "type": "photo",
-          "max_photos": 3
+          "max_photos": 3,
+          "button": "Fă o fotografie sau alege una din telefon"
         },
         {
           "id": "foto_descriere",
-          "label": "Descrie poza în câteva cuvinte",
+          "label": "Ce se vede în fotografie?",
           "type": "text",
           "rows": 1,
           "max_length": 200,
-          "placeholder": "de exemplu: cozonacul bunicii, abia scos din cuptor",
+          "placeholder": "de exemplu: cozonacul, abia scos din cuptor",
           "show_if": {
             "field": "foto",
             "filled": true
@@ -212,20 +214,42 @@
           "rows": 3,
           "voice": true
         }
-      ]
+      ],
+      "short_label": "Pregătiri și cumpărături"
     },
     {
       "id": "masa",
       "label": "Descrie o masă",
       "icon": "🍽️",
-      "description": "o masă de sărbătoare sau una dintr-o zi obișnuită de vacanță",
+      "description": "o masă de sărbătoare sau dintr-o zi obișnuită de vacanță",
       "intro": "Completează după masă, cât îți e proaspătă în minte. Durează 3 minute; doar întrebările cu * sunt obligatorii.",
       "count_label": [
         "masă",
-        "mese"
+        "mese",
+        "o masă"
       ],
       "thanks": "Mulțumim! Masa a fost salvată.",
       "fields": [
+        {
+          "id": "foto",
+          "label": "O fotografie cu masa",
+          "type": "photo",
+          "max_photos": 4,
+          "help": "Fără fețe: doar masa, farfuriile, felurile.",
+          "button": "Fă o fotografie sau alege una din telefon"
+        },
+        {
+          "id": "foto_descriere",
+          "label": "Ce se vede în fotografie?",
+          "type": "text",
+          "rows": 1,
+          "max_length": 200,
+          "placeholder": "de exemplu: sarmale și mămăligă, pe masa mare",
+          "show_if": {
+            "field": "foto",
+            "filled": true
+          }
+        },
         {
           "id": "ocazia",
           "label": "Ce masă a fost?",
@@ -289,44 +313,30 @@
           "options": [
             {
               "value": 1,
-              "label": "Mic dejun sau brunch"
+              "label": "Mic dejun sau brunch",
+              "art": "micul dejun"
             },
             {
               "value": 2,
-              "label": "Prânz"
+              "label": "Prânz",
+              "art": "prânzul"
             },
             {
               "value": 3,
-              "label": "Cină"
+              "label": "Cină",
+              "art": "cina"
             },
             {
               "value": 4,
-              "label": "Masă lungă, de-a lungul zilei"
+              "label": "Masă lungă, de-a lungul zilei",
+              "art": "masa lungă"
             },
             {
               "value": 5,
-              "label": "Masă de noapte sau petrecere"
+              "label": "Masă de noapte sau petrecere",
+              "art": "masa de noapte"
             }
           ]
-        },
-        {
-          "id": "foto",
-          "label": "Fotografii",
-          "type": "photo",
-          "max_photos": 4,
-          "help": "Fără fețe: doar masa, farfuriile, felurile."
-        },
-        {
-          "id": "foto_descriere",
-          "label": "Descrie poza în câteva cuvinte",
-          "type": "text",
-          "rows": 1,
-          "max_length": 200,
-          "placeholder": "de exemplu: cozonacul bunicii, abia scos din cuptor",
-          "show_if": {
-            "field": "foto",
-            "filled": true
-          }
         },
         {
           "id": "loc_oras",
@@ -361,7 +371,6 @@
           "id": "unde",
           "label": "Unde?",
           "type": "choice",
-          "required": true,
           "options": [
             {
               "value": 1,
@@ -441,7 +450,6 @@
           "id": "gatit",
           "label": "Cine a gătit sau a pregătit masa?",
           "type": "multi",
-          "required": true,
           "options": [
             {
               "value": "eu",
@@ -728,7 +736,90 @@
           "voice": true,
           "help": "Un moment, o discuție, o tensiune, o surpriză."
         }
-      ]
+      ],
+      "title_field": "moment",
+      "title_default": "masa",
+      "home_eyebrow": "Ești la masă?",
+      "home_title": "Notează masa",
+      "home_note": "O fotografie și două întrebări · 20 de secunde",
+      "home_today": "Mesele de azi",
+      "quick_title": "Notează masa",
+      "quick_eyebrow": "20 de secunde",
+      "quick_intro": "Restul îl completezi când ai timp.",
+      "quick_continue": "Continuă descrierea",
+      "quick_save": "Salvează acum, completez mai târziu",
+      "quick_again": "Notează încă o masă",
+      "map_title": "Descrie masa",
+      "map_intro": "Alege ce vrei să completezi. Fiecare parte durează mai puțin de un minut.",
+      "map_note": "Masa e salvată. Poți adăuga detalii când vrei.",
+      "mirror": [
+        {
+          "field": "unde",
+          "text": "Cele mai multe mese au fost {label} ({n} din {total})."
+        },
+        {
+          "field": "emotii",
+          "text": "Emoția care apare cel mai des: {label} (de {n} ori)."
+        }
+      ],
+      "mirror_first": "Aceasta e prima masă din jurnal. De la a doua, aici vei vedea ce se repetă.",
+      "sections": [
+        {
+          "id": "context",
+          "title": "Contextul",
+          "hint": "Ocazia, momentul, fotografia",
+          "fields": [
+            "ocazia",
+            "moment",
+            "foto",
+            "foto_descriere"
+          ]
+        },
+        {
+          "id": "loc",
+          "title": "Locul și oamenii",
+          "hint": "Unde, cine a fost, cine a gătit · 30 de secunde",
+          "fields": [
+            "loc_oras",
+            "localitate",
+            "unde",
+            "cine",
+            "gatit"
+          ],
+          "prefill_last": true
+        },
+        {
+          "id": "mancare",
+          "title": "Mâncarea",
+          "hint": "Feluri tradiționale și noi · 40 de secunde",
+          "fields": [
+            "feluri",
+            "nou",
+            "nelipsit",
+            "regim"
+          ]
+        },
+        {
+          "id": "bauturi",
+          "title": "Băuturile",
+          "hint": "Ce s-a băut, rolul alcoolului · 15 secunde",
+          "fields": [
+            "bauturi",
+            "alcool_loc"
+          ]
+        },
+        {
+          "id": "cum",
+          "title": "Cum a fost",
+          "hint": "Ce ați făcut, emoțiile, povestea mesei · 30 de secunde",
+          "fields": [
+            "in_timpul",
+            "emotii",
+            "poveste"
+          ]
+        }
+      ],
+      "mirror_count": "Ai notat până acum {n}. Pe măsură ce notezi, aici vei vedea ce se repetă."
     },
     {
       "id": "online",
@@ -825,11 +916,11 @@
         },
         {
           "id": "captura_descriere",
-          "label": "Descrie poza în câteva cuvinte",
+          "label": "Ce se vede în fotografie?",
           "type": "text",
           "rows": 1,
           "max_length": 200,
-          "placeholder": "de exemplu: cozonacul bunicii, abia scos din cuptor",
+          "placeholder": "de exemplu: rețeta unui cozonac fără zahăr",
           "show_if": {
             "field": "captura",
             "filled": true
@@ -918,7 +1009,8 @@
             ]
           }
         }
-      ]
+      ],
+      "short_label": "Ce ai văzut online?"
     },
     {
       "id": "seara",
@@ -929,7 +1021,7 @@
         "seară",
         "seri"
       ],
-      "thanks": "Noapte bună!",
+      "thanks": "Mulțumesc! Noapte bună.",
       "fields": [
         {
           "id": "ziua",
@@ -946,20 +1038,17 @@
         },
         {
           "id": "cel_mai_bun",
-          "label": "Felul zilei: cel mai bun lucru mâncat azi",
+          "label": "Cel mai bun lucru pe care l-ai mâncat azi",
           "type": "text",
           "rows": 2,
           "voice": true
-        },
-        {
-          "id": "gand",
-          "label": "Un gând despre ziua de azi",
-          "type": "longtext",
-          "rows": 3,
-          "voice": true,
-          "help": "Ce ai observat, ce te-a surprins, ce nu ți-a plăcut sau ce ți-a lipsit."
         }
-      ]
+      ],
+      "short_label": "Revezi ziua de azi",
+      "form_title": "Hai să revedem ziua de azi",
+      "intro": "Iată ce ai notat azi. Nu e nicio problemă dacă n-ai notat tot.",
+      "review_today": true,
+      "save_label": "Am terminat pentru azi"
     }
   ],
   "profile": {
