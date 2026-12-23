@@ -180,7 +180,7 @@ async def main():
 
         # Datele mele: mementoul se poate porni sau opri de aici
         await pg.click('button.eu')
-        check('„Datele mele” are secțiunea Memento seara', await pg.locator('text=Memento seara').count() == 1)
+        check('„Datele mele” are secțiunea Notificările zilnice', await pg.locator('text=Notificările zilnice').count() == 1)
         await pg.click('.bara-sus .inapoi')
         await pg.wait_for_selector('.card-principal')
 

@@ -111,51 +111,97 @@ function local_now(): DateTime
  * Rulat de cron (de exemplu în fiecare oră). Trimite mementoul o dată pe zi, după ora
  * stabilită, doar celor care au acord activ și n-au notat nimic azi. Nu deranjează pe nimeni de două ori.
  */
+function reminder_slots(): array
+{
+    $rem = app_def()['reminder'] ?? [];
+    if (!empty($rem['slots']) && is_array($rem['slots'])) {
+        return array_values($rem['slots']);
+    }
+    // Varianta veche: un singur memento, doar pentru cei care n-au notat nimic azi.
+    return [['id' => 'zi', 'time' => $rem['time'] ?? '20:00', 'text' => $rem['text'] ?? '', 'skip' => 'any']];
+}
+
+/**
+ * Trimite notificările zilei. reminder.slots = [{id, time, text, skip}], unde skip e:
+ *  "none" = tuturor; "any" = doar celor care n-au notat nimic azi; "type:<id>" = doar celor fără o înregistrare de acel tip azi.
+ * Fiecare notificare pleacă o singură dată pe zi, într-o fereastră de 3 ore de la ora ei.
+ */
 function run_reminders(bool $force = false, ?int $onlyUser = null): array
 {
     $def = app_def();
-    $rem = $def['reminder'] ?? [];
     $per = $def['app']['period'] ?? null;
     $now = local_now();
     $today = $now->format('Y-m-d');
-    $hour = (int)substr((string)($rem['time'] ?? '20:00'), 0, 2);
-    $res = ['azi' => $today, 'ora' => (int)$now->format('G'), 'trimise' => 0, 'sarite' => 0, 'expirate' => 0, 'erori' => 0];
+    $h = (int)$now->format('G');
+    $res = ['azi' => $today, 'ora' => $h, 'trimise' => 0, 'sarite' => 0, 'expirate' => 0, 'erori' => 0];
+    q('CREATE TABLE IF NOT EXISTS ' . t('push_sent') . ' (sub_id INT UNSIGNED NOT NULL, slot VARCHAR(20) NOT NULL, day DATE NOT NULL, PRIMARY KEY (sub_id, slot, day)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci');
+    $slots = reminder_slots();
+    $due = [];
+    foreach ($slots as $sl) {
+        $sh = (int)substr((string)($sl['time'] ?? '20:00'), 0, 2);
+        if ($force || ($h >= $sh && $h < min(23, $sh + 3))) {
+            $due[] = $sl;
+        }
+    }
+    if ($force && $due) {
+        // Testul: doar notificarea cea mai apropiată de ora de acum.
+        $pick = $due[0];
+        foreach ($due as $sl) {
+            if ((int)substr((string)$sl['time'], 0, 2) <= $h) {
+                $pick = $sl;
+            }
+        }
+        $due = [$pick];
+    }
     if (!$force) {
         if ($per && ($today < $per['start'] || $today > $per['end'])) {
             return $res + ['motiv' => 'în afara perioadei studiului'];
         }
-        if ((int)$now->format('G') < $hour || (int)$now->format('G') >= 23) {
-            return $res + ['motiv' => 'nu e ora mementoului'];
+        if (!$due) {
+            return $res + ['motiv' => 'nu e ora niciunei notificări'];
         }
     }
-    // Începutul zilei de azi (ora României), în UTC, ca să găsim cine a notat deja ceva azi.
     $start = (new DateTime($today . ' 00:00', new DateTimeZone('Europe/Bucharest')))->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d H:i:s');
     $where = $onlyUser ? ' AND s.user_id = ' . (int)$onlyUser : '';
     $subs = q_all('SELECT s.* FROM ' . t('push_subs') . ' s JOIN ' . t('users') . ' u ON u.id = s.user_id
                    WHERE u.deleted_at IS NULL' . $where . ' AND EXISTS (SELECT 1 FROM ' . t('consents') . ' c WHERE c.user_id = u.id AND c.withdrawn_at IS NULL)');
-    foreach ($subs as $s) {
-        if (!$force) {
-            $wrote = q_one('SELECT 1 FROM ' . t('entries') . ' WHERE user_id = ? AND received_at >= ? LIMIT 1', [(int)$s['user_id'], $start]);
-            if ($s['last_sent_day'] === $today || $wrote) {
-                $res['sarite']++;
-                continue;
+    foreach ($due as $sl) {
+        $slot = substr((string)($sl['id'] ?? 'zi'), 0, 20);
+        $skip = (string)($sl['skip'] ?? 'any');
+        foreach ($subs as $s) {
+            if (!$force) {
+                if (q_one('SELECT 1 FROM ' . t('push_sent') . ' WHERE sub_id = ? AND slot = ? AND day = ?', [(int)$s['id'], $slot, $today])) {
+                    $res['sarite']++;
+                    continue;
+                }
+                $skipIt = false;
+                if ($skip === 'any') {
+                    $skipIt = (bool)q_one('SELECT 1 FROM ' . t('entries') . ' WHERE user_id = ? AND received_at >= ? AND deleted_at IS NULL LIMIT 1', [(int)$s['user_id'], $start]);
+                } elseif (str_starts_with($skip, 'type:')) {
+                    $skipIt = (bool)q_one('SELECT 1 FROM ' . t('entries') . ' WHERE user_id = ? AND type = ? AND received_at >= ? AND deleted_at IS NULL LIMIT 1', [(int)$s['user_id'], substr($skip, 5), $start]);
+                }
+                if ($skipIt) {
+                    $res['sarite']++;
+                    continue;
+                }
             }
-        }
-        try {
-            $code = send_push($s['endpoint']);
-        } catch (Throwable $e) {
-            error_log('push: ' . $e->getMessage());
-            $code = 0;
-        }
-        if ($code === 404 || $code === 410) {
-            q('DELETE FROM ' . t('push_subs') . ' WHERE id = ?', [(int)$s['id']]);
-            $res['expirate']++;
-        } elseif ($code >= 200 && $code < 300) {
-            q('UPDATE ' . t('push_subs') . ' SET last_sent_day = ? WHERE id = ?', [$today, (int)$s['id']]);
-            $res['trimise']++;
-        } else {
-            $res['erori']++;
-            error_log('push: răspuns ' . $code . ' de la ' . parse_url($s['endpoint'], PHP_URL_HOST));
+            try {
+                $code = send_push($s['endpoint']);
+            } catch (Throwable $e) {
+                error_log('push: ' . $e->getMessage());
+                $code = 0;
+            }
+            if ($code === 404 || $code === 410) {
+                q('DELETE FROM ' . t('push_subs') . ' WHERE id = ?', [(int)$s['id']]);
+                $res['expirate']++;
+            } elseif ($code >= 200 && $code < 300) {
+                q('INSERT IGNORE INTO ' . t('push_sent') . ' (sub_id, slot, day) VALUES (?, ?, ?)', [(int)$s['id'], $slot, $today]);
+                q('UPDATE ' . t('push_subs') . ' SET last_sent_day = ? WHERE id = ?', [$today, (int)$s['id']]);
+                $res['trimise']++;
+            } else {
+                $res['erori']++;
+                error_log('push: răspuns ' . $code . ' de la ' . parse_url($s['endpoint'], PHP_URL_HOST));
+            }
         }
     }
     return $res;

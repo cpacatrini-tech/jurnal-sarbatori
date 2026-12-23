@@ -357,13 +357,18 @@ switch ($page) {
             $rows .= '<tr><td>' . h($u['pseudonym']) . '</td><td class="num">' . (int)$u['n'] . '</td><td>' . h($u['ultima'] ?? '—') . '</td></tr>';
             $opts .= '<option value="' . (int)$u['id'] . '">' . h($u['pseudonym']) . '</option>';
         }
-        $rem = app_def()['reminder'] ?? [];
-        layout('Notificări', $out . '<p>Mementoul pleacă zilnic după ora <b>' . h($rem['time'] ?? '20:00') . '</b> (ora României), în perioada studiului, doar către cei care au pornit notificările, au acord activ și <b>n-au notat nimic în ziua respectivă</b>. Nimeni nu-l primește de două ori în aceeași zi.</p>
+        $slotList = '';
+        foreach (reminder_slots() as $sl) {
+            $skip = (string)($sl['skip'] ?? 'any');
+            $who = $skip === 'none' ? 'tuturor celor cu notificările pornite' : ($skip === 'any' ? 'doar celor care n-au notat nimic azi' : 'doar celor care n-au completat azi „' . h((entry_type(substr($skip, 5)) ?? ['label' => substr($skip, 5)])['label']) . '”');
+            $slotList .= '<li><b>' . h($sl['time'] ?? '') . '</b>: „' . h($sl['text'] ?? '') . '” — ' . $who . '</li>';
+        }
+        layout('Notificări', $out . '<p>Notificările zilnice (ora României), în perioada studiului, către cei care au pornit notificările și au acord activ. Fiecare pleacă o singură dată pe zi.</p><ul>' . $slotList . '</ul>
             <div class="card"><h2>Pasul unic din cPanel: Cron Jobs</h2>
             <ol><li>În cPanel, deschide <b>Cron Jobs</b>.</li><li>La „Common Settings” alege <b>Once Per Hour (0 * * * *)</b>.</li>
             <li>La „Command” lipește rândul de mai jos și apasă <b>Add New Cron Job</b>.</li></ol>
             <p><code>wget -q -O /dev/null "' . h($url) . '"</code></p>
-            <p class="gri">Rulează din oră în oră, dar trimite doar după ora mementoului și o singură dată pe zi. Adresa conține o cheie: nu o publica.</p></div>
+            <p class="gri">Rulează din oră în oră, dar fiecare notificare pleacă doar după ora ei și o singură dată pe zi. Adresa conține o cheie: nu o publica.</p></div>
             <h2>Telefoane cu notificările pornite</h2><table><tr><th>Participant</th><th>Telefoane</th><th>Ultimul memento</th></tr>' . ($rows ?: '<tr><td colspan="3">Încă niciunul.</td></tr>') . '</table>
             ' . ($opts ? '<form method="post" class="card rand" style="margin-top:16px">' . csrf() . '<input type="hidden" name="actiune" value="test"><label>Trimite acum un test către<select name="user">' . $opts . '</select></label><button>Trimite testul</button></form>' : '') . '
             <p class="gri">Cheia de semnare a fost creată la ' . h(local_time($keys['created_at'] ?? null)) . ' și stă în folderul protejat storage/.</p>');

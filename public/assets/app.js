@@ -374,7 +374,7 @@ function showSetup() {
   const parts = [];
   const inst = installCard(false);
   if (inst) parts.push(el('h2', { text: '1. Aplicația, la îndemână' }), inst);
-  if (S.cfg.reminder && S.cfg.reminder.push) parts.push(el('h2', { text: (inst ? '2. ' : '') + 'Un memento seara' }), pushCard());
+  if (S.cfg.reminder && S.cfg.reminder.push) parts.push(el('h2', { text: (inst ? '2. ' : '') + (S.cfg.reminder.slots && S.cfg.reminder.slots.length > 1 ? 'Notificările zilnice' : 'Un memento seara') }), pushCard());
   screen(
     header('Încă un pas'),
     el('p', { class: 'intro', text: 'Două lucruri care te ajută să nu uiți de jurnal. Le poți schimba oricând din „Datele mele”.' }),
@@ -420,6 +420,8 @@ function calAlt() {
 
 function pushCard() {
   const r = S.cfg.reminder, ora = r.time || '20:00';
+  const multi = Array.isArray(r.slots) && r.slots.length > 1;
+  const when = multi ? r.slots.map((x) => x.time).join(' și ') : ora;
   const box = el('div', { class: 'push-card' });
   const draw = async () => {
     const st = pushState();
@@ -431,17 +433,17 @@ function pushCard() {
     if (st === 'refuzat') { box.replaceChildren(el('small', { text: 'Notificările sunt blocate pentru această aplicație, din setările telefonului sau ale browserului. Le poți porni de acolo, apoi revino aici.' + calAlt() })); return; }
     const sub = await currentSub();
     if (sub) {
-      box.replaceChildren(el('strong', { text: `🔔 Memento activ, seara la ${ora}` }), el('small', { text: 'Îl primești doar în zilele în care n-ai notat încă nimic.' }),
-        el('button', { class: 'link', text: 'Oprește mementoul', onclick: async () => {
-          try { await api('push/unsubscribe', { body: { endpoint: sub.endpoint } }); await sub.unsubscribe(); toast('Mementoul a fost oprit.'); } catch (e) { handleError(e); }
+      box.replaceChildren(el('strong', { text: multi ? `🔔 Notificări pornite, la ${when}` : `🔔 Memento activ, seara la ${ora}` }), el('small', { text: r.summary || 'Îl primești doar în zilele în care n-ai notat încă nimic.' }),
+        el('button', { class: 'link', text: multi ? 'Oprește notificările' : 'Oprește mementoul', onclick: async () => {
+          try { await api('push/unsubscribe', { body: { endpoint: sub.endpoint } }); await sub.unsubscribe(); toast(multi ? 'Notificările au fost oprite.' : 'Mementoul a fost oprit.'); } catch (e) { handleError(e); }
           draw();
         } }));
     } else {
-      box.replaceChildren(el('button', { class: 'activeaza', text: `🔔 Vreau un memento seara, la ${ora}`, onclick: async (ev) => {
+      box.replaceChildren(el('button', { class: 'activeaza', text: multi ? `🔔 Pornește notificările (${when})` : `🔔 Vreau un memento seara, la ${ora}`, onclick: async (ev) => {
         ev.target.disabled = true;
-        try { if (await enablePush()) toast(`Gata! Te anunț seara, la ${ora}, dacă n-ai notat nimic.`); } catch (e) { toast('Nu am putut porni notificările.' + calAlt()); }
+        try { if (await enablePush()) toast(multi ? `Gata! Primești notificările la ${when}.` : `Gata! Te anunț seara, la ${ora}, dacă n-ai notat nimic.`); } catch (e) { toast('Nu am putut porni notificările.' + calAlt()); }
         draw();
-      } }), el('small', { text: 'Doar în zilele în care n-ai notat încă nimic.' }));
+      } }), el('small', { text: r.summary || 'Doar în zilele în care n-ai notat încă nimic.' }));
     }
   };
   draw();
@@ -1193,7 +1195,7 @@ function reviewToday(type) {
 
 function showMine() {
   S.view = 'mine';
-  const reminder = S.cfg.reminder && S.cfg.reminder.push ? [el('h2', { text: 'Memento seara' }), pushCard()] : [];
+  const reminder = S.cfg.reminder && S.cfg.reminder.push ? [el('h2', { text: S.cfg.reminder.slots && S.cfg.reminder.slots.length > 1 ? 'Notificările zilnice' : 'Memento seara' }), pushCard()] : [];
   const inst = installCard(false);
   const confirm = el('input', { placeholder: 'scrie STERGE', autocapitalize: 'characters' });
   screen(

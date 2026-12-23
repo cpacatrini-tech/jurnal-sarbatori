@@ -17,12 +17,27 @@
     "code_length": 6
   },
   "reminder": {
-    "time": "20:00",
+    "time": "13:00",
     "title": "Mesele de sărbători",
-    "text": "Ai un minut pentru jurnal? Poți nota o masă sau poți revedea ziua de azi.",
+    "text": "E ora mesei? Fă o fotografie și notează masa în câteva secunde.",
     "push": true,
     "contact": "cpacatrini@gmail.com",
-    "calendar": false
+    "calendar": false,
+    "slots": [
+      {
+        "id": "pranz",
+        "time": "13:00",
+        "text": "E ora mesei? Fă o fotografie și notează masa în câteva secunde.",
+        "skip": "none"
+      },
+      {
+        "id": "seara",
+        "time": "20:00",
+        "text": "Hai să revedem ziua de azi: o notă și cel mai bun lucru pe care l-ai mâncat. Durează un minut.",
+        "skip": "type:seara"
+      }
+    ],
+    "summary": "La 13:00, un memento pentru fotografia mesei. La 20:00, pentru revizuirea zilei, doar dacă n-ai făcut-o deja."
   },
   "consent": {
     "version": "4",

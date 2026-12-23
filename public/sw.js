@@ -1,6 +1,6 @@
 // Păstrează interfața pe telefon ca aplicația să se deschidă și fără internet.
 // Datele (API) nu se pun în cache. Schimbă VERSIUNE la fiecare modificare a fișierelor de mai jos.
-const VERSIUNE = 'sarbatori-v20';
+const VERSIUNE = 'sarbatori-v21';
 const FISIERE = ['./', 'index.html', 'assets/app.css', 'assets/app.js', 'assets/theme.css', 'assets/theme.js', 'assets/icon-masa-192.png', 'manifest.webmanifest'];
 
 self.addEventListener('install', (e) => {
@@ -36,7 +36,18 @@ self.addEventListener('push', (e) => {
     try {
       const r = await fetch('api/index.php?r=config', { cache: 'no-store' });
       const c = await r.json();
-      if (c.reminder) { title = c.reminder.title || title; body = c.reminder.text || body; }
+      if (c.reminder) {
+        title = c.reminder.title || title; body = c.reminder.text || body;
+        // Mai multe notificări pe zi: textul celei a cărei oră a trecut cel mai recent.
+        const slots = (c.reminder.slots || []).filter((x) => x.text);
+        if (slots.length) {
+          const now = new Date(); const min = now.getHours() * 60 + now.getMinutes();
+          const toMin = (t) => { const [h, m] = String(t || '0:0').split(':').map(Number); return h * 60 + (m || 0); };
+          const past = slots.filter((x) => toMin(x.time) <= min + 5).sort((a, b) => toMin(a.time) - toMin(b.time));
+          const sl = past.length ? past[past.length - 1] : slots[0];
+          body = sl.text; if (sl.title) title = sl.title;
+        }
+      }
       if (c.app && c.app.badge && self.navigator.setAppBadge) self.navigator.setAppBadge().catch(() => {});
     } catch (err) { /* fără internet: textul de rezervă */ }
     await self.registration.showNotification(title, { body, icon: 'assets/icon-masa-192.png', badge: 'assets/icon-masa-192.png', tag: 'memento', renotify: false });

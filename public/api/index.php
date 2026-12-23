@@ -28,6 +28,8 @@ try {
                     'time' => $def['reminder']['time'] ?? '20:00',
                     'title' => $def['reminder']['title'] ?? ($def['app']['name'] ?? ''),
                     'text' => $def['reminder']['text'] ?? '',
+                    'slots' => array_map(fn($x) => ['id' => $x['id'] ?? '', 'time' => $x['time'] ?? '', 'title' => $x['title'] ?? null, 'text' => $x['text'] ?? ''], reminder_slots()),
+                    'summary' => $def['reminder']['summary'] ?? null,
                     'push' => !empty($def['reminder']['push']) && push_supported(),
                     'calendar' => ($def['reminder']['calendar'] ?? true) !== false,
                 ] : null,
